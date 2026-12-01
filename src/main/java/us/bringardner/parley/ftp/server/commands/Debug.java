@@ -57,33 +57,16 @@ public class Debug extends BaseCommand {
 	public void execute(FtpRequestProcessor processor, IRequestContext context) throws IOException {
 		
 		
-		boolean all = false;
-		if(context.hasNext()) {
-			String val = context.getNextToken();
-			if(val.toLowerCase(java.util.Locale.ROOT).equals("all")) {
-				all = true;
-			} else if(val.toLowerCase(java.util.Locale.ROOT).equals("none")) {
-				all = false;
-			}
-		}
-		
 		//  Toggle the debug flag
 		processor.setDebug(!processor.isDebug());
 
-		if( all ) {
-			//  Set the server to match this processor.  
-			//  This will impact processors as they are created by this server.
-			processor.getServer().setDebug(processor.isDebug());
-		}
-		
-		
-		processor.reply(REPLY_250_FILE_ACTION_OK,"Debug="+processor.isDebug()+" Server Debug="+processor.getServer().isDebug());
+		processor.reply(REPLY_250_FILE_ACTION_OK,"Debug="+processor.isDebug());
 		
 	}
 	
 	@Override
 	public ParleyPermission getPermission() {
-		// it can turn on debug logging for the whole server
+		// it makes the session record the commands it used and log them when it ends
 		return ADMIN_PERMISSION;
 	}
 
