@@ -380,7 +380,7 @@ public class Mlst  extends BaseCommand  implements FeatCommand {
 	}
 
 	/**
-	 * @param file the entry
+	 * @param entry the entry
 	 * @param processor the session
 	 * @param cwdPath {@link #currentDirPath(FtpRequestProcessor)}, worked out once per listing
 	 * @return the MLSx facts and name of the entry

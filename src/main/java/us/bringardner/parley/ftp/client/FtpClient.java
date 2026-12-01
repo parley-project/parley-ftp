@@ -1154,10 +1154,9 @@ public class FtpClient extends SecureBaseObject implements FTP {
 		return lastResponse;
 	}
 	/**
-	 * Send a command with one argument to the server
+	 * Send a command with its arguments to the server
 	 * 
-	 * @param command 
-	 * @param arg
+	 * @param args the command, then its arguments
 	 * @return The ClientFtpResponse from the server
 	 * @throws UnknownHostException
 	 * @throws IOException

@@ -101,7 +101,7 @@ public class Opts extends NoAuthReqBaseCommand implements FeatCommand {
 
 
 
-Elz & Hethmon             [Expires March 2003]                 [Page 51]
+Elz &amp; Hethmon             [Expires March 2003]                 [Page 51]
 
 Internet Draft        draft-ietf-ftpext-mlst-16.txt       September 2002
 
@@ -157,7 +157,7 @@ Internet Draft        draft-ietf-ftpext-mlst-16.txt       September 2002
 
 
 
-Elz & Hethmon             [Expires March 2003]                 [Page 52]
+Elz &amp; Hethmon             [Expires March 2003]                 [Page 52]
 
 Internet Draft        draft-ietf-ftpext-mlst-16.txt       September 2002
 
@@ -213,7 +213,7 @@ Internet Draft        draft-ietf-ftpext-mlst-16.txt       September 2002
 
 
 
-Elz & Hethmon             [Expires March 2003]                 [Page 53]
+Elz &amp; Hethmon             [Expires March 2003]                 [Page 53]
 
 Internet Draft        draft-ietf-ftpext-mlst-16.txt       September 2002
 
