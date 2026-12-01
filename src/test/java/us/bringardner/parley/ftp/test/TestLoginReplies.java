@@ -24,7 +24,7 @@ import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.iam.AuthenticationResult;
 import us.bringardner.parley.iam.Credential;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.IServer;
+import us.bringardner.parley.net.server.Server;
 import us.bringardner.parley.ftp.client.FtpClient;
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.logging.testing.ErrorsExpected;
@@ -51,7 +51,7 @@ public class TestLoginReplies {
 				+ " plain      , 1234 , READ\n"
 				+ " tony@sales , 5678 , READ\n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME, acl.getPath());
-		System.setProperty(FtpServer.FTP_PREFIX+"."+IServer.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
 
 		FileSource fs = FileSourceFactory.getDefaultFactory().createFileSource(root.getAbsolutePath());
 		server = new FtpServer();
@@ -70,7 +70,7 @@ public class TestLoginReplies {
 	@AfterAll
 	public static void stopServer() throws Exception {
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+IServer.AUTHENTICATION_PROVIDER_PROPERTY);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY);
 		if (server != null) {
 			server.stop();
 			long start = System.currentTimeMillis();

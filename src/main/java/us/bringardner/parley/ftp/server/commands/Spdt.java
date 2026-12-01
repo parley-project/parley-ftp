@@ -50,7 +50,7 @@ public class Spdt extends NoAuthReqBaseCommand {
 		String line = context.getCommandLine().trim();
 		int sp = line.indexOf(' ');
 		String id = sp < 0 ? null : line.substring(sp+1).trim();
-		FtpRequestProcessor.SinglePort wait = ((FtpServer) processor.getServer()).takeSinglePort(id);
+		FtpRequestProcessor.SinglePort wait = processor.requireFtpServer().takeSinglePort(id);
 		Socket sock = processor.getConnection().getSocket();
 		if( wait == null ) {
 			processor.reply(REPLY_504_NOT_IMP_FOR_PARAM,"Unknown SPDT identifier");

@@ -80,8 +80,8 @@ public  class PassiveSocket {
 		InetAddress local = processor.getConnection().getSocket().getLocalAddress();
 		ServerSocketFactory factory = processor.getServerSocketFactory();
 
-		PassivePorts ports = processor.getServer() instanceof FtpServer
-				? ((FtpServer) processor.getServer()).getPassivePorts() : OTHER_SERVERS;
+		PassivePorts ports = processor.ftpServer() != null
+				? processor.ftpServer().getPassivePorts() : OTHER_SERVERS;
 		int min = ports.getMin();
 		int max = ports.getMax();
 		int attempts = ports.size();
@@ -104,7 +104,7 @@ public  class PassiveSocket {
 	}
 
 	private static InetAddress advertisedAddress(FtpRequestProcessor processor, InetAddress local) {
-		String tmp = processor.getServer() instanceof FtpServer ? ((FtpServer) processor.getServer()).getExternalAddress() : null;
+		String tmp = processor.ftpServer() != null ? processor.ftpServer().getExternalAddress() : null;
 		if( tmp != null ) {
 			try {
 				return InetAddress.getByName(tmp);

@@ -57,7 +57,7 @@ import us.bringardner.parley.iam.credential.PasswordCredential;
 import us.bringardner.parley.io.IoUtils;
 import us.bringardner.parley.net.server.AbstractCommandProcessor;
 import us.bringardner.parley.net.server.IRequestContext;
-import us.bringardner.parley.net.server.IServer;
+import us.bringardner.parley.net.server.Server;
 
 /**
  * @author Tony Bringardner
@@ -679,41 +679,56 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		}
 	}
 
+	/** @return the FtpServer this session belongs to, null if it was started by some other kind of server */
+	public FtpServer ftpServer() {
+		Server server = getServer();
+		return server instanceof FtpServer ? (FtpServer) server : null;
+	}
+
+	/** @return the FtpServer this session belongs to @throws IllegalStateException if some other kind of server started it */
+	public FtpServer requireFtpServer() {
+		FtpServer ret = ftpServer();
+		if( ret == null ) {
+			throw new IllegalStateException("Not started by an FtpServer: "+getServer());
+		}
+		return ret;
+	}
+
 	/** @return how STOR puts an upload in place on this server */
 	public FtpServer.UploadMode getUploadMode() {
-		IServer server = getServer();
-		return server instanceof FtpServer ? ((FtpServer)server).getUploadMode() : FtpServer.UploadMode.ATOMIC;
+		FtpServer server = ftpServer();
+		return server != null ? server.getUploadMode() : FtpServer.UploadMode.ATOMIC;
 	}
 
 	/** @return true if REST n then STOR writes in place from n (see FtpServer.setStoreAtOffset) */
 	public boolean isStoreAtOffset() {
-		IServer server = getServer();
-		return server instanceof FtpServer && ((FtpServer)server).isStoreAtOffset();
+		FtpServer server = ftpServer();
+		return server != null && server.isStoreAtOffset();
 	}
 
 	/** @return true if an earlier upload of this file stopped when it was this long (so REST can carry on) */
 	public boolean isUnfinishedUpload(FileSource target, long length) {
-		IServer server = getServer();
-		return server instanceof FtpServer && ((FtpServer)server).isUnfinished(target.getAbsolutePath(), length);
+		FtpServer server = ftpServer();
+		return server != null && server.isUnfinished(target.getAbsolutePath(), length);
 	}
 
 	private void markUnfinishedUpload(FileSource target, long length) {
-		IServer server = getServer();
-		if( server instanceof FtpServer ) {
-			((FtpServer)server).markUnfinished(target.getAbsolutePath(), length);
+		FtpServer server = ftpServer();
+		if( server != null ) {
+			server.markUnfinished(target.getAbsolutePath(), length);
 		}
 	}
 
 	private void clearUnfinishedUpload(FileSource target) {
-		IServer server = getServer();
-		if( server instanceof FtpServer ) {
-			((FtpServer)server).clearUnfinished(target.getAbsolutePath());
+		FtpServer server = ftpServer();
+		if( server != null ) {
+			server.clearUnfinished(target.getAbsolutePath());
 		}
 	}
 
 	private FtpServer.SymlinkPolicy getSymlinkPolicy() {
-		IServer server = getServer();
-		return server instanceof FtpServer ? ((FtpServer)server).getSymlinkPolicy() : FtpServer.SymlinkPolicy.STRICT;
+		FtpServer server = ftpServer();
+		return server != null ? server.getSymlinkPolicy() : FtpServer.SymlinkPolicy.STRICT;
 	}
 
 	/**
@@ -722,11 +737,11 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * e.g. for each entry of an MLSD listing (BJL-32).
 	 */
 	private synchronized java.util.List<String> allowedTargetsCanonical() throws IOException {
-		IServer server = getServer();
-		if( !(server instanceof FtpServer) ) {
+		FtpServer server = ftpServer();
+		if( server == null ) {
 			return java.util.Collections.emptyList();
 		}
-		java.util.List<String> targets = ((FtpServer)server).getAllowedLinkTargets();
+		java.util.List<String> targets = server.getAllowedLinkTargets();
 		if( allowedTargetsCanonical == null || !targets.equals(allowedTargetsFor) ) {
 			java.util.List<String> ret = new java.util.ArrayList<String>();
 			for(String t : targets) {
@@ -877,7 +892,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 				logDebug("No SPDT connection for "+sp.id, e);
 				dataSocket = null;
 			} finally {
-				((FtpServer) getServer()).removeSinglePort(sp.id);
+				requireFtpServer().removeSinglePort(sp.id);
 				if( dataSocket == null ) {
 					// gave up waiting: an SPDT connection that comes now (or just came) is closed
 					sp.cancel();
@@ -1148,8 +1163,8 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 */
 	@Override
 	protected void sendGreeting() throws IOException {
-		setFactory(((FtpServer)getServer()).getFileSourceFactory());
-		setFtpRoot(((FtpServer)getServer()).getFtpRoot());
+		setFactory(requireFtpServer().getFileSourceFactory());
+		setFtpRoot(requireFtpServer().getFtpRoot());
 		reply(us.bringardner.parley.ftp.FTP.REPLY_220_READY_NEW_USER,getServer().getName()+" Ready");
 	}
 
@@ -1285,7 +1300,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		representationType = TYPE_ASCII;
 		modeZ = false;
 		deflateLevel = java.util.zip.Deflater.DEFAULT_COMPRESSION;
-		FtpServer server = (FtpServer) getServer();
+		FtpServer server = requireFtpServer();
 		// not setFactory(): that would look for the current root in the server's file system
 		this.factory = server.getFileSourceFactory();
 		setFtpRoot(server.getFtpRoot());
@@ -1358,7 +1373,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		RANDOM.nextBytes(b);
 		String id = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b);
 		SinglePort sp = new SinglePort(id, this);
-		((FtpServer) getServer()).addSinglePort(sp);
+		requireFtpServer().addSinglePort(sp);
 		singlePort = sp;
 		return id;
 	}
@@ -1448,9 +1463,9 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		SinglePort sp = singlePort;
 		if( sp != null ) {
 			singlePort = null;
-			IServer server = getServer();
-			if( server instanceof FtpServer ) {
-				((FtpServer) server).removeSinglePort(sp.id);
+			FtpServer server = ftpServer();
+			if( server != null ) {
+				server.removeSinglePort(sp.id);
 			}
 			sp.cancel();
 		}
@@ -1491,7 +1506,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 
 	public int getBufferSize() {
-		return ((FtpServer)getServer()).getBufferSize();
+		return requireFtpServer().getBufferSize();
 	}
 
 
@@ -1669,7 +1684,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 */
 	public int getLinger() {
 		if( this.linger  ==  -2) {
-			return getServer() instanceof FtpServer ? ((FtpServer) getServer()).getLinger() : -1;
+			return ftpServer() != null ? ftpServer().getLinger() : -1;
 		}
 		return this.linger;
 	}
@@ -2242,16 +2257,14 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @since 2.0.0
 	 */
 	public boolean isTlsRequiredButMissing() {
-		IServer server = getServer();
-		return server instanceof us.bringardner.parley.net.server.Server
-				&& ((us.bringardner.parley.net.server.Server) server).isRequireTls() && !isControlChannelSecure();
+		Server server = getServer();
+		return server != null && server.isRequireTls() && !isControlChannelSecure();
 	}
 	
 	/** @return true when this server can do TLS (it has a key and certificate) */
 	public boolean isTlsAvailable() {
-		IServer server = getServer();
-		return server instanceof us.bringardner.parley.net.server.Server
-				&& ((us.bringardner.parley.net.server.Server) server).isTlsAvailable();
+		Server server = getServer();
+		return server != null && server.isTlsAvailable();
 	}
 
 	/**
@@ -2326,7 +2339,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @return null if the target is allowed, otherwise the reason it is not.
 	 */
 	public String checkActiveTarget(InetAddress addr, int port) {
-		if( ((FtpServer)getServer()).isAllowForeignDataAddress() ) {
+		if( requireFtpServer().isAllowForeignDataAddress() ) {
 			return null;
 		}
 		InetAddress peer = getConnection().getSocket().getInetAddress();
@@ -2343,7 +2356,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @return true if a passive data connection from this address should be accepted.
 	 */
 	public boolean isAllowedPassivePeer(InetAddress addr) {
-		if( ((FtpServer)getServer()).isAllowForeignDataAddress() ) {
+		if( requireFtpServer().isAllowForeignDataAddress() ) {
 			return true;
 		}
 		return isSameHost(addr, getConnection().getSocket().getInetAddress());
@@ -2375,7 +2388,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @return the timeout (ms) for opening an active mode data connection.
 	 */
 	public int getConnectTimeout() {
-		return ((FtpServer)getServer()).getConnectTimeout();
+		return requireFtpServer().getConnectTimeout();
 	}
 
 

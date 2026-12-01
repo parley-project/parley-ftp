@@ -153,7 +153,7 @@ public class Host extends NoAuthReqBaseCommand implements FeatCommand {
 			processor.reply(REPLY_504_NOT_IMP_FOR_PARAM,arg+" doesn't match the TLS server name "+sni.get(0));
 			return;
 		}
-		FtpServer server = (FtpServer) processor.getServer();
+		FtpServer server = processor.requireFtpServer();
 		FileSource root = server.getVirtualHostRoot(name);
 		if( root == null ) {
 			if( !literal && !server.getVirtualHosts().isEmpty() ) {

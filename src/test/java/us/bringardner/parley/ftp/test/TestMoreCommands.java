@@ -29,7 +29,7 @@ import us.bringardner.parley.ftp.client.ClientPassiveDataConnection;
 import us.bringardner.parley.ftp.client.FtpClient;
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.IServer;
+import us.bringardner.parley.net.server.Server;
 
 /**
  * The rest of RFC 959 (STOU, the RFC 775 X forms, 504 for parameters that aren't implemented, SMNT)
@@ -43,7 +43,7 @@ public class TestMoreCommands {
 
 	@BeforeAll
 	public static void start() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+IServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
 		root = new File(FtpTestSupport.scratchDir("FtpMoreCommands")).getAbsoluteFile();
 		root.mkdirs();

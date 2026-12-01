@@ -27,7 +27,7 @@ import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.ftp.server.FtpServer.SymlinkPolicy;
 import us.bringardner.parley.ftp.test.TestTransferReliability.Session;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.IServer;
+import us.bringardner.parley.net.server.Server;
 
 /**
  * An administrator makes files visible to FTP users without copying them by making symbolic
@@ -43,7 +43,7 @@ public class TestLinksAreInvisible {
 
 	@BeforeAll
 	public static void start() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+IServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
 		base = new File(FtpTestSupport.scratchDir("FtpLinksInvisible")).getAbsoluteFile();
 		deleteAll(base);

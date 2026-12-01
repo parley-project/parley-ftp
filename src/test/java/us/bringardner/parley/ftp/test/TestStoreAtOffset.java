@@ -21,7 +21,7 @@ import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.ftp.client.FtpClient;
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.IServer;
+import us.bringardner.parley.net.server.Server;
 
 /**
  * REST n then STOR with FtpServer.setStoreAtOffset(true) writes in place from n and leaves the rest
@@ -54,7 +54,7 @@ public class TestStoreAtOffset {
 
 	@BeforeAll
 	public static void startServers() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+IServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
 		onRoot = new File(FtpTestSupport.scratchDir("FtpStoreAtOffsetOn")).getAbsoluteFile();
 		offRoot = new File(FtpTestSupport.scratchDir("FtpStoreAtOffsetOff")).getAbsoluteFile();
