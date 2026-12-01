@@ -27,8 +27,6 @@ public class TestKnownSettings {
 	@Test
 	public void everyConstantIsListed() throws Exception {
 		List<String> found = new java.util.ArrayList<>(KnownSettings.settingConstants(FtpServer.class));
-		// declared but nothing reads it (To-Do 7.7)
-		found.remove(FtpServer.DEBUG_PROP);
 		assertEquals(List.of(), KnownSettings.load().undeclared(found));
 	}
 

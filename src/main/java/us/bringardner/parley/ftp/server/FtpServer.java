@@ -73,7 +73,6 @@ public class FtpServer extends Server {
 	/** A properties file main loads into the system properties. */
 	public static final String CONFIG_PROP = FTP_PREFIX+".configFile";
 	public static final String ROOT_PROP = FTP_PREFIX+".root";
-	public static final String DEBUG_PROP = FTP_PREFIX+".debug";
 	public static final String FILE_SOURCE_PROP = FTP_PREFIX+".fileSource";
     
 	public static final String DEFAULT_ROOT_WINDOWS = "C:/ftp";
