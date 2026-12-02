@@ -2,6 +2,16 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Added (2026-12-02: FtpServer describes its settings)
+
+- **`FtpServer.getSettingDescriptors()`** lists the FTP settings after those of `Server`: `passiveMinPort`, `passiveMaxPort`,
+  `passivePort`, `externalAddress`, `dataTimeout`, `connectTimeout`, `symlinkPolicy`, `allowedLinkTargets`,
+  `allowForeignDataAddress`, `uploadMode`, `storeAtOffset`, `bufferSize` and `linger` (seconds, -1 off), so an admin can list,
+  check and apply them (`validateSettings`, `applySettings`). `validateSettings` also refuses a passive range that runs backwards.
+  Basic: the passive ports and address, the data timeout, links, foreign data addresses and upload mode; advanced: the rest.
+- **`FtpServer.setExternalAddress(String)`**, so the address passive replies name can be set on the object; empty goes back to the
+  `externalAddress` setting.
+
 ### Changed (2026-11-27: logging through System.Logger)
 
 - Nothing in the module's code changed except an unused import: it already logged through BaseObject. Its tests no

@@ -31,6 +31,12 @@ package us.bringardner.parley.ftp.server;
 
 
 import java.io.IOException;
+import java.util.List;
+
+import us.bringardner.parley.core.setting.SettingDescriptor;
+import us.bringardner.parley.core.setting.SettingType;
+import us.bringardner.parley.core.setting.SettingProblem;
+import us.bringardner.parley.core.util.Durations;
 
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.FileSourceFactory;
@@ -560,6 +566,7 @@ public class FtpServer extends Server {
 	private volatile us.bringardner.parley.net.lock.Sharing storeSharing;
 	/** Set by a launcher: this server's id among those that share the store (null: {@link #SERVER_ID_PROPERTY}) */
 	private volatile String serverId;
+	private volatile String externalAddress;
 
 	/**
 	 * @param sharing how the servers that share this server's store are let in, instead of the
@@ -585,8 +592,17 @@ public class FtpServer extends Server {
 	 * @since 2.0.0
 	 */
 	public String getExternalAddress() {
-		String ret = getInheritedProperty("externalAddress");
+		String ret = externalAddress != null ? externalAddress : getInheritedProperty("externalAddress");
 		return ret == null || ret.trim().isEmpty() ? null : ret.trim();
+	}
+
+	/**
+	 * @param address the address passive replies name, in place of the {@code externalAddress}
+	 * setting; null or empty goes back to the setting
+	 * @since 2.0.0
+	 */
+	public void setExternalAddress(String address) {
+		this.externalAddress = address == null || address.trim().isEmpty() ? null : address.trim();
 	}
 
 	/** The full name of a setting the servers share: the one that has a value, else the server's own. */
@@ -887,6 +903,142 @@ public class FtpServer extends Server {
 		}
 		
 		super.logDebug(msg, error);
+	}
+
+
+	/** The settings of Server and, added here, the ones only an FTP server has. */
+	@Override
+	public List<SettingDescriptor> getSettingDescriptors() {
+		List<SettingDescriptor> ret = super.getSettingDescriptors();
+		ret.add(SettingDescriptor.builder("passiveMinPort", SettingType.WHOLE_NUMBER)
+				.label("Lowest passive port")
+				.description("The lowest port a passive (PASV, EPSV) data connection is opened on. Open this range in the firewall.")
+				.defaultValue(String.valueOf(PassivePorts.DEFAULT_MIN))
+				.min(1).max(65535)
+				.setter(value -> setPassivePortRange(Integer.parseInt(value), Math.max(Integer.parseInt(value), getPassiveMaxPort())))
+				.getter(() -> String.valueOf(getPassiveMinPort()))
+				.build());
+		ret.add(SettingDescriptor.builder("passiveMaxPort", SettingType.WHOLE_NUMBER)
+				.label("Highest passive port")
+				.description("The highest port a passive (PASV, EPSV) data connection is opened on.")
+				.defaultValue(String.valueOf(PassivePorts.DEFAULT_MAX))
+				.min(1).max(65535)
+				.setter(value -> setPassivePortRange(Math.min(Integer.parseInt(value), getPassiveMinPort()), Integer.parseInt(value)))
+				.getter(() -> String.valueOf(getPassiveMaxPort()))
+				.build());
+		ret.add(SettingDescriptor.builder("externalAddress", SettingType.TEXT)
+				.label("Address in passive replies")
+				.description("The address passive replies tell the client to connect to, for a server behind address translation (NAT). Empty uses the address the client connected to.")
+				.defaultValue("")
+				.setter(value -> setExternalAddress(value))
+				.getter(() -> getExternalAddress() == null ? "" : getExternalAddress())
+				.build());
+		ret.add(SettingDescriptor.builder("dataTimeout", SettingType.TIME_SPAN)
+				.label("Data timeout")
+				.description("A transfer that moves no data for this long is stopped with a 426 reply.")
+				.defaultValue(Durations.format(DEFAULT_DATA_TIMEOUT))
+				.min(1).max(Integer.MAX_VALUE)
+				.setter(value -> setDataTimeout(Durations.toInt(Durations.parse(value))))
+				.getter(() -> Durations.format(getDataTimeout()))
+				.build());
+		ret.add(SettingDescriptor.builder("symlinkPolicy", SettingType.CHOICE)
+				.label("Symbolic links")
+				.description("STRICT refuses links that lead out of a user's root. ALLOWED_TARGETS also allows links into the directories listed below. FOLLOW follows every link.")
+				.defaultValue(SymlinkPolicy.STRICT.name())
+				.allowed("STRICT", "ALLOWED_TARGETS", "FOLLOW")
+				.setter(value -> setSymlinkPolicy(SymlinkPolicy.parse(value)))
+				.getter(() -> getSymlinkPolicy().name())
+				.build());
+		ret.add(SettingDescriptor.builder("allowedLinkTargets", SettingType.LIST)
+				.label("Allowed link targets")
+				.description("Directories, separated by commas, that links may lead into when the symbolic link setting is ALLOWED_TARGETS.")
+				.defaultValue("")
+				.setter(value -> setAllowedLinkTargets(parseTargets(value == null ? "" : value)))
+				.getter(() -> String.join(",", getAllowedLinkTargets()))
+				.build());
+		ret.add(SettingDescriptor.builder("allowForeignDataAddress", SettingType.TRUE_FALSE)
+				.label("Allow data to other addresses")
+				.description("Let a data connection go to or come from an address other than the client's own (FXP, server to server transfers). Leaving it off prevents FTP bounce attacks, RFC 2577.")
+				.defaultValue("false")
+				.setter(value -> setAllowForeignDataAddress(Boolean.parseBoolean(value)))
+				.getter(() -> String.valueOf(isAllowForeignDataAddress()))
+				.build());
+		ret.add(SettingDescriptor.builder("uploadMode", SettingType.CHOICE)
+				.label("How uploads are stored")
+				.description("ATOMIC writes an upload to a temporary file and replaces the target when it is complete, so a broken upload can't be resumed. IN_PLACE writes into the target, so a broken one can be resumed.")
+				.defaultValue(UploadMode.ATOMIC.name())
+				.allowed("ATOMIC", "IN_PLACE")
+				.setter(value -> setUploadMode(UploadMode.parse(value)))
+				.getter(() -> getUploadMode().name())
+				.build());
+		ret.add(SettingDescriptor.builder("storeAtOffset", SettingType.TRUE_FALSE)
+				.label("Write at an offset")
+				.description("REST n then STOR writes the upload into the file from n, in place (random access). Such a write is not atomic.")
+				.defaultValue("false")
+				.advanced(true)
+				.setter(value -> setStoreAtOffset(Boolean.parseBoolean(value)))
+				.getter(() -> String.valueOf(isStoreAtOffset()))
+				.build());
+		ret.add(SettingDescriptor.builder("bufferSize", SettingType.WHOLE_NUMBER)
+				.label("Transfer buffer size")
+				.description("The size in bytes of the buffer used for data transfers.")
+				.defaultValue(String.valueOf(DEFAULT_BUFFER_SIZE))
+				.min(1).max(Integer.MAX_VALUE)
+				.advanced(true)
+				.setter(value -> setBufferSize(Integer.parseInt(value)))
+				.getter(() -> String.valueOf(getBufferSize()))
+				.build());
+		ret.add(SettingDescriptor.builder("connectTimeout", SettingType.TIME_SPAN)
+				.label("Active connection timeout")
+				.description("How long to wait when connecting to the client for an active (PORT, EPRT) data connection.")
+				.defaultValue(Durations.format(DEFAULT_CONNECT_TIMEOUT))
+				.min(1).max(Integer.MAX_VALUE)
+				.advanced(true)
+				.setter(value -> setConnectTimeout(Durations.toInt(Durations.parse(value))))
+				.getter(() -> Durations.format(getConnectTimeout()))
+				.build());
+		ret.add(SettingDescriptor.builder("linger", SettingType.WHOLE_NUMBER)
+				.label("Data connection linger")
+				.description("SO_LINGER for data connections, in seconds: closing waits until the client has all the data, up to this time. -1 turns it off.")
+				.defaultValue("-1")
+				.min(-1)
+				.advanced(true)
+				.setter(value -> setLinger(Integer.parseInt(value)))
+				.getter(() -> String.valueOf(getLinger()))
+				.build());
+		ret.add(SettingDescriptor.builder("passivePort", SettingType.WHOLE_NUMBER)
+				.label("First passive port")
+				.description("The port the first passive data connection tries; 0 starts at the lowest passive port.")
+				.defaultValue("0")
+				.min(0).max(65535)
+				.advanced(true)
+				.getter(() -> "0")
+				.setter(value -> {
+					int first = Integer.parseInt(value);
+					if( first > 0 ) {
+						passivePorts.startAt(first);
+					}
+				})
+				.build());
+		return ret;
+	}
+
+	/** What the settings together can't say: the passive range must not be backwards. */
+	@Override
+	public List<SettingProblem> validateSettings(java.util.Map<String, String> values) {
+		List<SettingProblem> ret = super.validateSettings(values);
+		String min = values.get(propertyName("passiveMinPort"));
+		String max = values.get(propertyName("passiveMaxPort"));
+		if( min != null && max != null && !min.trim().isEmpty() && !max.trim().isEmpty() ) {
+			try {
+				if( Integer.parseInt(min.trim()) > Integer.parseInt(max.trim()) ) {
+					ret.add(new SettingProblem(propertyName("passiveMaxPort"), "is below the lowest passive port, "+min.trim()));
+				}
+			} catch (NumberFormatException e) {
+				// already reported by the settings' own check
+			}
+		}
+		return ret;
 	}
 
 }
