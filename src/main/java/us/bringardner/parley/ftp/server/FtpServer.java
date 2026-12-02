@@ -83,27 +83,27 @@ public class FtpServer extends Server {
     
 	public static final String DEFAULT_ROOT_WINDOWS = "C:/ftp";
 	public static final String DEFAULT_ROOT = "/ftp";
-	public static final String EXTERNAL_ADDRESS_PROP = FTP_PREFIX+".externalAddress";
+	public static final String PROPERTY_EXTERNAL_ADDRESS = "externalAddress";
 	/** One port for every passive (PASV/EPSV) data connection. */
-	public static final String PASIVE_CONTROL_PORT_PROP = FTP_PREFIX+".passivePort";
+	public static final String PROPERTY_PASSIVE_PORT = "passivePort";
 	/** The range of ports for passive (PASV/EPSV) data connections. */
-	public static final String PASIVE_CONTROL_MIN_PROP = FTP_PREFIX+".passiveMinPort";
-	public static final String PASIVE_CONTROL_MAX_PROP = FTP_PREFIX+".passiveMaxPort";
+	public static final String PROPERTY_PASSIVE_MIN_PORT = "passiveMinPort";
+	public static final String PROPERTY_PASSIVE_MAX_PORT = "passiveMaxPort";
 	
 	/** Default size (bytes) of the buffer used to copy data-channel transfers. */
 	public static final int DEFAULT_BUFFER_SIZE = 64 * 1024;
-	public static final String BUFFER_SIZE_PROP = FTP_PREFIX+".bufferSize";
+	public static final String PROPERTY_BUFFER_SIZE = "bufferSize";
 	/** Default data-connection inactivity timeout (ms); the setting is a duration (10m) */
 	public static final int DEFAULT_DATA_TIMEOUT = 10 * 60 * 1000;
-	public static final String DATA_TIMEOUT_PROP = FTP_PREFIX+".dataTimeout";
+	public static final String PROPERTY_DATA_TIMEOUT = "dataTimeout";
 	/** Default timeout (ms) for connecting to the client in active mode (PORT/EPRT); the setting is a duration (15s) */
 	public static final int DEFAULT_CONNECT_TIMEOUT = 15 * 1000;
-	public static final String CONNECT_TIMEOUT_PROP = FTP_PREFIX+".connectTimeout";
+	public static final String PROPERTY_CONNECT_TIMEOUT = "connectTimeout";
 	/**
 	 * If "true", PORT/EPRT may name any address/port and PASV accepts a data connection from any
 	 * address (needed for FXP / server-to-server transfers). Default false (RFC 2577 protections).
 	 */
-	public static final String ALLOW_FOREIGN_DATA_ADDRESS_PROP = FTP_PREFIX+".allowForeignDataAddress";
+	public static final String PROPERTY_ALLOW_FOREIGN_DATA_ADDRESS = "allowForeignDataAddress";
 	/**
 	 * How symbolic links inside a user's root are treated. {@code ..} can never leave the
 	 * root in any mode (it is resolved on the virtual path first).
@@ -127,7 +127,7 @@ public class FtpServer extends Server {
 			}
 		}
 	}
-	public static final String SYMLINK_POLICY_PROP = FTP_PREFIX+".symlinkPolicy";
+	public static final String PROPERTY_SYMLINK_POLICY = "symlinkPolicy";
 
 	/**
 	 * How STOR puts an upload in place.
@@ -156,14 +156,14 @@ public class FtpServer extends Server {
 			}
 		}
 	}
-	public static final String UPLOAD_MODE_PROP = FTP_PREFIX+".uploadMode";
+	public static final String PROPERTY_UPLOAD_MODE = "uploadMode";
 	/**
 	 * true: REST n then STOR writes the upload into the file from n, in place, leaving the rest of the
 	 * file as it was (what ProFTPD calls AllowStoreRestart). Off by default. See {@link #setStoreAtOffset(boolean)}.
 	 */
-	public static final String STORE_AT_OFFSET_PROP = FTP_PREFIX+".storeAtOffset";
+	public static final String PROPERTY_STORE_AT_OFFSET = "storeAtOffset";
 	/** Directories that links may lead into with SymlinkPolicy.ALLOWED_TARGETS, separated by commas. */
-	public static final String ALLOWED_LINK_TARGETS_PROP = FTP_PREFIX+".allowedLinkTargets";
+	public static final String PROPERTY_ALLOWED_LINK_TARGETS = "allowedLinkTargets";
 
 	/** Delay (ms) before replying to a failed login, to slow down password guessing. */
 	public static final int DEFAULT_LOGIN_FAILURE_DELAY = 1000;
@@ -406,28 +406,28 @@ public class FtpServer extends Server {
 	 * system properties, as for a server alone in its JVM. Called once its prefix is set.
 	 */
 	private void readSettings() {
-		int size = getIntProperty(propertyName("bufferSize"), DEFAULT_BUFFER_SIZE);
+		int size = getIntProperty(propertyName(PROPERTY_BUFFER_SIZE), DEFAULT_BUFFER_SIZE);
 		bufferSize = size > 0 ? size : DEFAULT_BUFFER_SIZE;
-		long timeout = getDuration(propertyName("dataTimeout"), DEFAULT_DATA_TIMEOUT);
+		long timeout = getDuration(propertyName(PROPERTY_DATA_TIMEOUT), DEFAULT_DATA_TIMEOUT);
 		dataTimeout = timeout > 0 && timeout <= Integer.MAX_VALUE ? (int) timeout : DEFAULT_DATA_TIMEOUT;
-		timeout = getDuration(propertyName("connectTimeout"), DEFAULT_CONNECT_TIMEOUT);
+		timeout = getDuration(propertyName(PROPERTY_CONNECT_TIMEOUT), DEFAULT_CONNECT_TIMEOUT);
 		connectTimeout = timeout > 0 && timeout <= Integer.MAX_VALUE ? (int) timeout : DEFAULT_CONNECT_TIMEOUT;
-		allowForeignDataAddress = getBooleanProperty(propertyName("allowForeignDataAddress"), false);
-		String tmp = getProperty(propertyName("symlinkPolicy"));
+		allowForeignDataAddress = getBooleanProperty(propertyName(PROPERTY_ALLOW_FOREIGN_DATA_ADDRESS), false);
+		String tmp = getProperty(propertyName(PROPERTY_SYMLINK_POLICY));
 		symlinkPolicy = tmp == null || tmp.trim().isEmpty() ? SymlinkPolicy.STRICT : SymlinkPolicy.parse(tmp);
-		tmp = getProperty(propertyName("allowedLinkTargets"));
+		tmp = getProperty(propertyName(PROPERTY_ALLOWED_LINK_TARGETS));
 		allowedLinkTargets = parseTargets(tmp == null ? "" : tmp);
-		tmp = getProperty(propertyName("uploadMode"));
+		tmp = getProperty(propertyName(PROPERTY_UPLOAD_MODE));
 		uploadMode = tmp == null || tmp.trim().isEmpty() ? UploadMode.ATOMIC : UploadMode.parse(tmp);
-		storeAtOffset = getBooleanProperty(propertyName("storeAtOffset"), false);
-		int min = getIntProperty(sharedName("passiveMinPort"), PassivePorts.DEFAULT_MIN);
-		int max = getIntProperty(sharedName("passiveMaxPort"), PassivePorts.DEFAULT_MAX);
+		storeAtOffset = getBooleanProperty(propertyName(PROPERTY_STORE_AT_OFFSET), false);
+		int min = getIntProperty(sharedName(PROPERTY_PASSIVE_MIN_PORT), PassivePorts.DEFAULT_MIN);
+		int max = getIntProperty(sharedName(PROPERTY_PASSIVE_MAX_PORT), PassivePorts.DEFAULT_MAX);
 		try {
 			passivePorts.setRange(min, max);
 		} catch (IllegalArgumentException e) {
-			throw new IllegalArgumentException("Invalid "+sharedName("passiveMinPort")+" / "+sharedName("passiveMaxPort")+": "+e.getMessage(), e);
+			throw new IllegalArgumentException("Invalid "+sharedName(PROPERTY_PASSIVE_MIN_PORT)+" / "+sharedName(PROPERTY_PASSIVE_MAX_PORT)+": "+e.getMessage(), e);
 		}
-		int first = getIntProperty(propertyName("passivePort"), 0);
+		int first = getIntProperty(propertyName(PROPERTY_PASSIVE_PORT), 0);
 		if( first > 0 ) {
 			passivePorts.startAt(first);
 		}
@@ -587,7 +587,7 @@ public class FtpServer extends Server {
 	 * @since 2.0.0
 	 */
 	public String getExternalAddress() {
-		String ret = externalAddress != null ? externalAddress : getInheritedProperty("externalAddress");
+		String ret = externalAddress != null ? externalAddress : getInheritedProperty(PROPERTY_EXTERNAL_ADDRESS);
 		return ret == null || ret.trim().isEmpty() ? null : ret.trim();
 	}
 
@@ -886,7 +886,7 @@ public class FtpServer extends Server {
 	@Override
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
-		ret.add(SettingDescriptor.builder("passiveMinPort", SettingType.WHOLE_NUMBER)
+		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MIN_PORT, SettingType.WHOLE_NUMBER)
 				.label("Lowest passive port")
 				.description("The lowest port a passive (PASV, EPSV) data connection is opened on. Open this range in the firewall.")
 				.defaultValue(String.valueOf(PassivePorts.DEFAULT_MIN))
@@ -894,7 +894,7 @@ public class FtpServer extends Server {
 				.setter(value -> setPassivePortRange(Integer.parseInt(value), Math.max(Integer.parseInt(value), getPassiveMaxPort())))
 				.getter(() -> String.valueOf(getPassiveMinPort()))
 				.build());
-		ret.add(SettingDescriptor.builder("passiveMaxPort", SettingType.WHOLE_NUMBER)
+		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MAX_PORT, SettingType.WHOLE_NUMBER)
 				.label("Highest passive port")
 				.description("The highest port a passive (PASV, EPSV) data connection is opened on.")
 				.defaultValue(String.valueOf(PassivePorts.DEFAULT_MAX))
@@ -902,14 +902,14 @@ public class FtpServer extends Server {
 				.setter(value -> setPassivePortRange(Math.min(Integer.parseInt(value), getPassiveMinPort()), Integer.parseInt(value)))
 				.getter(() -> String.valueOf(getPassiveMaxPort()))
 				.build());
-		ret.add(SettingDescriptor.builder("externalAddress", SettingType.TEXT)
+		ret.add(SettingDescriptor.builder(PROPERTY_EXTERNAL_ADDRESS, SettingType.TEXT)
 				.label("Address in passive replies")
 				.description("The address passive replies tell the client to connect to, for a server behind address translation (NAT). Empty uses the address the client connected to.")
 				.defaultValue("")
 				.setter(value -> setExternalAddress(value))
 				.getter(() -> getExternalAddress() == null ? "" : getExternalAddress())
 				.build());
-		ret.add(SettingDescriptor.builder("dataTimeout", SettingType.TIME_SPAN)
+		ret.add(SettingDescriptor.builder(PROPERTY_DATA_TIMEOUT, SettingType.TIME_SPAN)
 				.label("Data timeout")
 				.description("A transfer that moves no data for this long is stopped with a 426 reply.")
 				.defaultValue(Durations.format(DEFAULT_DATA_TIMEOUT))
@@ -917,7 +917,7 @@ public class FtpServer extends Server {
 				.setter(value -> setDataTimeout(Durations.toInt(Durations.parse(value))))
 				.getter(() -> Durations.format(getDataTimeout()))
 				.build());
-		ret.add(SettingDescriptor.builder("symlinkPolicy", SettingType.CHOICE)
+		ret.add(SettingDescriptor.builder(PROPERTY_SYMLINK_POLICY, SettingType.CHOICE)
 				.label("Symbolic links")
 				.description("STRICT refuses links that lead out of a user's root. ALLOWED_TARGETS also allows links into the directories listed below. FOLLOW follows every link.")
 				.defaultValue(SymlinkPolicy.STRICT.name())
@@ -925,21 +925,21 @@ public class FtpServer extends Server {
 				.setter(value -> setSymlinkPolicy(SymlinkPolicy.parse(value)))
 				.getter(() -> getSymlinkPolicy().name())
 				.build());
-		ret.add(SettingDescriptor.builder("allowedLinkTargets", SettingType.LIST)
+		ret.add(SettingDescriptor.builder(PROPERTY_ALLOWED_LINK_TARGETS, SettingType.LIST)
 				.label("Allowed link targets")
 				.description("Directories, separated by commas, that links may lead into when the symbolic link setting is ALLOWED_TARGETS.")
 				.defaultValue("")
 				.setter(value -> setAllowedLinkTargets(parseTargets(value == null ? "" : value)))
 				.getter(() -> String.join(",", getAllowedLinkTargets()))
 				.build());
-		ret.add(SettingDescriptor.builder("allowForeignDataAddress", SettingType.TRUE_FALSE)
+		ret.add(SettingDescriptor.builder(PROPERTY_ALLOW_FOREIGN_DATA_ADDRESS, SettingType.TRUE_FALSE)
 				.label("Allow data to other addresses")
 				.description("Let a data connection go to or come from an address other than the client's own (FXP, server to server transfers). Leaving it off prevents FTP bounce attacks, RFC 2577.")
 				.defaultValue("false")
 				.setter(value -> setAllowForeignDataAddress(Boolean.parseBoolean(value)))
 				.getter(() -> String.valueOf(isAllowForeignDataAddress()))
 				.build());
-		ret.add(SettingDescriptor.builder("uploadMode", SettingType.CHOICE)
+		ret.add(SettingDescriptor.builder(PROPERTY_UPLOAD_MODE, SettingType.CHOICE)
 				.label("How uploads are stored")
 				.description("ATOMIC writes an upload to a temporary file and replaces the target when it is complete, so a broken upload can't be resumed. IN_PLACE writes into the target, so a broken one can be resumed.")
 				.defaultValue(UploadMode.ATOMIC.name())
@@ -947,7 +947,7 @@ public class FtpServer extends Server {
 				.setter(value -> setUploadMode(UploadMode.parse(value)))
 				.getter(() -> getUploadMode().name())
 				.build());
-		ret.add(SettingDescriptor.builder("storeAtOffset", SettingType.TRUE_FALSE)
+		ret.add(SettingDescriptor.builder(PROPERTY_STORE_AT_OFFSET, SettingType.TRUE_FALSE)
 				.label("Write at an offset")
 				.description("REST n then STOR writes the upload into the file from n, in place (random access). Such a write is not atomic.")
 				.defaultValue("false")
@@ -955,7 +955,7 @@ public class FtpServer extends Server {
 				.setter(value -> setStoreAtOffset(Boolean.parseBoolean(value)))
 				.getter(() -> String.valueOf(isStoreAtOffset()))
 				.build());
-		ret.add(SettingDescriptor.builder("bufferSize", SettingType.WHOLE_NUMBER)
+		ret.add(SettingDescriptor.builder(PROPERTY_BUFFER_SIZE, SettingType.WHOLE_NUMBER)
 				.label("Transfer buffer size")
 				.description("The size in bytes of the buffer used for data transfers.")
 				.defaultValue(String.valueOf(DEFAULT_BUFFER_SIZE))
@@ -964,7 +964,7 @@ public class FtpServer extends Server {
 				.setter(value -> setBufferSize(Integer.parseInt(value)))
 				.getter(() -> String.valueOf(getBufferSize()))
 				.build());
-		ret.add(SettingDescriptor.builder("connectTimeout", SettingType.TIME_SPAN)
+		ret.add(SettingDescriptor.builder(PROPERTY_CONNECT_TIMEOUT, SettingType.TIME_SPAN)
 				.label("Active connection timeout")
 				.description("How long to wait when connecting to the client for an active (PORT, EPRT) data connection.")
 				.defaultValue(Durations.format(DEFAULT_CONNECT_TIMEOUT))
@@ -973,7 +973,7 @@ public class FtpServer extends Server {
 				.setter(value -> setConnectTimeout(Durations.toInt(Durations.parse(value))))
 				.getter(() -> Durations.format(getConnectTimeout()))
 				.build());
-		ret.add(SettingDescriptor.builder("passivePort", SettingType.WHOLE_NUMBER)
+		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_PORT, SettingType.WHOLE_NUMBER)
 				.label("First passive port")
 				.description("The port the first passive data connection tries; 0 starts at the lowest passive port.")
 				.defaultValue("0")
@@ -994,12 +994,12 @@ public class FtpServer extends Server {
 	@Override
 	public List<SettingProblem> validateSettings(java.util.Map<String, String> values) {
 		List<SettingProblem> ret = super.validateSettings(values);
-		String min = values.get(propertyName("passiveMinPort"));
-		String max = values.get(propertyName("passiveMaxPort"));
+		String min = values.get(propertyName(PROPERTY_PASSIVE_MIN_PORT));
+		String max = values.get(propertyName(PROPERTY_PASSIVE_MAX_PORT));
 		if( min != null && max != null && !min.trim().isEmpty() && !max.trim().isEmpty() ) {
 			try {
 				if( Integer.parseInt(min.trim()) > Integer.parseInt(max.trim()) ) {
-					ret.add(new SettingProblem(propertyName("passiveMaxPort"), "is below the lowest passive port, "+min.trim()));
+					ret.add(new SettingProblem(propertyName(PROPERTY_PASSIVE_MAX_PORT), "is below the lowest passive port, "+min.trim()));
 				}
 			} catch (NumberFormatException e) {
 				// already reported by the settings' own check

@@ -12,6 +12,11 @@
 - **FTP's own `linger` setting, `FtpServer.getLinger()`/`setLinger(int)` and `LINGER_PROP` are removed**: data connections use the
   `isSoLinger` and `soLinger` settings every server has (parley-core; off by default, a bare number is seconds, at most 600). A
   session can still set its own with `FtpRequestProcessor.setLinger(int)`.
+- **The per-server setting constants are `PROPERTY_<what>` and hold the bare name** (`PROPERTY_BUFFER_SIZE` is `bufferSize`, which
+  `propertyName()` puts the server's prefix in front of); every read of one of these settings and every descriptor uses them. They
+  replace `EXTERNAL_ADDRESS_PROP`, `PASIVE_CONTROL_PORT_PROP`, `PASIVE_CONTROL_MIN_PROP`, `PASIVE_CONTROL_MAX_PROP`,
+  `BUFFER_SIZE_PROP`, `DATA_TIMEOUT_PROP`, `CONNECT_TIMEOUT_PROP`, `ALLOW_FOREIGN_DATA_ADDRESS_PROP`, `SYMLINK_POLICY_PROP`,
+  `UPLOAD_MODE_PROP`, `STORE_AT_OFFSET_PROP` and `ALLOWED_LINK_TARGETS_PROP`, which held the full name under `parley.ftp`.
 - **`FtpServer.setExternalAddress(String)`**, so the address passive replies name can be set on the object; empty goes back to the
   `externalAddress` setting.
 
