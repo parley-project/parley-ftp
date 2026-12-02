@@ -123,9 +123,9 @@ public class TestSharedSettings {
 	@Test
 	public void otherSettingsAreNotShared() throws Exception {
 		Properties c = new Properties();
-		c.setProperty("parley.mail.ftp.linger", "7");
+		c.setProperty("parley.mail.ftp.bufferSize", "7");
 		FtpServer ftps = make(c, "parley.mail.ftps", true, "parley.mail.ftp");
-		assertEquals(-1, ftps.getLinger());
+		assertEquals(FtpServer.DEFAULT_BUFFER_SIZE, ftps.getBufferSize());
 	}
 
 	@Test

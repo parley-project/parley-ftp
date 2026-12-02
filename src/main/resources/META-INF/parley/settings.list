@@ -22,7 +22,6 @@ parley.{ftp,ftps}.bufferSize
 parley.{ftp,ftps}.connectTimeout
 parley.{ftp,ftps}.dataTimeout
 parley.{ftp,ftps}.externalAddress
-parley.{ftp,ftps}.linger
 parley.{ftp,ftps}.passivePort
 parley.{ftp,ftps}.passiveMinPort
 parley.{ftp,ftps}.passiveMaxPort

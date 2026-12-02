@@ -172,8 +172,6 @@ public class FtpServer extends Server {
 	 * file system. See {@link #addVirtualHost(String, FileSource)}.
 	 */
 	public static final String VIRTUAL_HOSTS_PROP = FTP_PREFIX+".virtualHosts";
-	/** SO_LINGER (seconds) for data connections; off by default. */
-	public static final String LINGER_PROP = FTP_PREFIX+".linger";
 
 	//  Defaults: readSettings() reads each one under the server's prefix when it is made
 	private volatile int bufferSize = DEFAULT_BUFFER_SIZE;
@@ -183,8 +181,6 @@ public class FtpServer extends Server {
 	private volatile SymlinkPolicy symlinkPolicy = SymlinkPolicy.STRICT;
 	private volatile UploadMode uploadMode = UploadMode.ATOMIC;
 	private volatile boolean storeAtOffset = false;
-	/** SO_LINGER (seconds) for data connections; -1: off */
-	private volatile int linger = -1;
 	/** The ports this server's passive data connections are opened on */
 	private final PassivePorts passivePorts = new PassivePorts();
 
@@ -424,7 +420,6 @@ public class FtpServer extends Server {
 		tmp = getProperty(propertyName("uploadMode"));
 		uploadMode = tmp == null || tmp.trim().isEmpty() ? UploadMode.ATOMIC : UploadMode.parse(tmp);
 		storeAtOffset = getBooleanProperty(propertyName("storeAtOffset"), false);
-		linger = getIntProperty(propertyName("linger"), -1);
 		int min = getIntProperty(sharedName("passiveMinPort"), PassivePorts.DEFAULT_MIN);
 		int max = getIntProperty(sharedName("passiveMaxPort"), PassivePorts.DEFAULT_MAX);
 		try {
@@ -851,25 +846,6 @@ public class FtpServer extends Server {
 		return passivePorts;
 	}
 
-	/**
-	 * @return SO_LINGER (seconds) for data connections, or -1 when it is off (the linger setting;
-	 * off by default)
-	 * @since 2.0.0
-	 */
-	public int getLinger() {
-		return linger;
-	}
-
-	/**
-	 * @param linger SO_LINGER (seconds) for data connections, or -1 for off (the default). With
-	 * linger on, closing a data connection waits until the client has all the data, up to this time.
-	 * Applies to data connections opened after this call.
-	 * @since 2.0.0
-	 */
-	public void setLinger(int linger) {
-		this.linger = linger;
-	}
-
 	private static java.util.List<String> parseTargets(String value) {
 		java.util.List<String> ret = new java.util.ArrayList<String>();
 		for(String t : value.split(",")) {
@@ -996,15 +972,6 @@ public class FtpServer extends Server {
 				.advanced(true)
 				.setter(value -> setConnectTimeout(Durations.toInt(Durations.parse(value))))
 				.getter(() -> Durations.format(getConnectTimeout()))
-				.build());
-		ret.add(SettingDescriptor.builder("linger", SettingType.WHOLE_NUMBER)
-				.label("Data connection linger")
-				.description("SO_LINGER for data connections, in seconds: closing waits until the client has all the data, up to this time. -1 turns it off.")
-				.defaultValue("-1")
-				.min(-1)
-				.advanced(true)
-				.setter(value -> setLinger(Integer.parseInt(value)))
-				.getter(() -> String.valueOf(getLinger()))
 				.build());
 		ret.add(SettingDescriptor.builder("passivePort", SettingType.WHOLE_NUMBER)
 				.label("First passive port")

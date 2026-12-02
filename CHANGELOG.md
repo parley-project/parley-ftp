@@ -9,6 +9,9 @@
   `allowForeignDataAddress`, `uploadMode`, `storeAtOffset`, `bufferSize` and `linger` (seconds, -1 off), so an admin can list,
   check and apply them (`validateSettings`, `applySettings`). `validateSettings` also refuses a passive range that runs backwards.
   Basic: the passive ports and address, the data timeout, links, foreign data addresses and upload mode; advanced: the rest.
+- **FTP's own `linger` setting, `FtpServer.getLinger()`/`setLinger(int)` and `LINGER_PROP` are removed**: data connections use the
+  `isSoLinger` and `soLinger` settings every server has (parley-core; off by default, a bare number is seconds, at most 600). A
+  session can still set its own with `FtpRequestProcessor.setLinger(int)`.
 - **`FtpServer.setExternalAddress(String)`**, so the address passive replies name can be set on the object; empty goes back to the
   `externalAddress` setting.
 

@@ -1678,13 +1678,14 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 	/**
 	 * @return SO_LINGER (seconds) for this session's data connections, -1 for off: the server's
-	 * linger setting unless {@link #setLinger(int)} set one. SO_LINGER is off by default: with it on,
+	 * soLinger and isSoLinger settings (parley-core) unless {@link #setLinger(int)} set one. SO_LINGER is off by default: with it on,
 	 * close() blocks the transfer thread until the peer acknowledges all data, up to the linger time.
 	 * A normal close still delivers all queued data in the background.
 	 */
 	public int getLinger() {
 		if( this.linger  ==  -2) {
-			return ftpServer() != null ? ftpServer().getLinger() : -1;
+			FtpServer server = ftpServer();
+			return server != null && server.isSoLinger() ? server.getLingerTime() : -1;
 		}
 		return this.linger;
 	}

@@ -39,7 +39,7 @@ public class TestFtpSettingDescriptors {
 		Set<String> keys = keys(new FtpServer());
 		for(String key : new String[] { "port", "maxIdleTime", "virtualThreads", "passiveMinPort", "passiveMaxPort",
 				"externalAddress", "dataTimeout", "symlinkPolicy", "allowedLinkTargets", "allowForeignDataAddress",
-				"uploadMode", "storeAtOffset", "bufferSize", "connectTimeout", "linger", "passivePort" }) {
+				"uploadMode", "storeAtOffset", "bufferSize", "connectTimeout", "passivePort" }) {
 			assertTrue(keys.contains(key), key);
 		}
 	}
@@ -84,7 +84,6 @@ public class TestFtpSettingDescriptors {
 		values.put(PREFIX + ".storeAtOffset", "true");
 		values.put(PREFIX + ".bufferSize", "4096");
 		values.put(PREFIX + ".connectTimeout", "20s");
-		values.put(PREFIX + ".linger", "30");
 		s.applySettings(values);
 		assertEquals(20000, s.getPassiveMinPort());
 		assertEquals(20100, s.getPassiveMaxPort());
@@ -97,7 +96,6 @@ public class TestFtpSettingDescriptors {
 		assertTrue(s.isStoreAtOffset());
 		assertEquals(4096, s.getBufferSize());
 		assertEquals(20000, s.getConnectTimeout());
-		assertEquals(30, s.getLinger());
 	}
 
 	@Test
@@ -120,13 +118,12 @@ public class TestFtpSettingDescriptors {
 		values.put(PREFIX + ".bufferSize", "0");
 		values.put(PREFIX + ".passiveMinPort", "30000");
 		values.put(PREFIX + ".passiveMaxPort", "20000");
-		values.put(PREFIX + ".linger", "-5");
 		Set<String> keys = new HashSet<>();
 		for(SettingProblem p : new FtpServer().validateSettings(values)) {
 			keys.add(p.getKey());
 		}
 		assertEquals(new HashSet<>(java.util.Arrays.asList(PREFIX + ".symlinkPolicy", PREFIX + ".bufferSize",
-				PREFIX + ".passiveMaxPort", PREFIX + ".linger")), keys);
+				PREFIX + ".passiveMaxPort")), keys);
 	}
 
 	@Test
@@ -153,5 +150,18 @@ public class TestFtpSettingDescriptors {
 		assertEquals("198.51.100.1", s.getExternalAddress());
 		s.setExternalAddress("");
 		assertNull(s.getExternalAddress());
+	}
+
+	@Test
+	public void dataConnectionsLingerAsTheServersCoreSettingsSay() {
+		FtpServer s = new FtpServer();
+		us.bringardner.parley.ftp.server.FtpRequestProcessor p = new us.bringardner.parley.ftp.server.FtpRequestProcessor();
+		p.setServer(s);
+		assertEquals(-1, p.getLinger(), "off by default");
+		s.setSoLinger(true);
+		s.setLingerTime(5);
+		assertEquals(5, p.getLinger());
+		p.setLinger(2);
+		assertEquals(2, p.getLinger(), "a session's own wins");
 	}
 }
