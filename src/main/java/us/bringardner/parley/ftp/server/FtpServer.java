@@ -180,22 +180,14 @@ public class FtpServer extends Server {
 	 * (which SIZE gives) used to be appended to it. Kept in memory, so after a restart a client
 	 * starts again.
 	 */
-	private final java.util.Map<String,Long> unfinishedUploads = java.util.Collections.synchronizedMap(new UnfinishedUploads(() -> maxUnfinishedUploads));
+	private final java.util.LinkedHashMap<String,Long> unfinishedUploads = new java.util.LinkedHashMap<String,Long>();
 
-	/** The oldest entries go first once there are {@link FtpServer#getMaxUnfinishedUploads()}. */
-	private static final class UnfinishedUploads extends java.util.LinkedHashMap<String,Long> {
-		private static final long serialVersionUID = 1L;
-		/** Asks the server for its limit; not serialized, the map is never serialized */
-		private final transient java.util.function.IntSupplier limit;
-
-		UnfinishedUploads(java.util.function.IntSupplier limit) {
-			super(16, 0.75f, false);
-			this.limit = limit;
-		}
-
-		@Override
-		protected boolean removeEldestEntry(java.util.Map.Entry<String,Long> eldest) {
-			return size() > limit.getAsInt();
+	/** Forgets the oldest entries until there are no more than {@link #getMaxUnfinishedUploads()}; the caller holds the lock on the map */
+	private void trimUnfinished() {
+		java.util.Iterator<String> it = unfinishedUploads.keySet().iterator();
+		while( unfinishedUploads.size() > maxUnfinishedUploads && it.hasNext() ) {
+			it.next();
+			it.remove();
 		}
 	}
 
@@ -215,11 +207,7 @@ public class FtpServer extends Server {
 		}
 		this.maxUnfinishedUploads = max;
 		synchronized (unfinishedUploads) {
-			java.util.Iterator<String> it = unfinishedUploads.keySet().iterator();
-			while( unfinishedUploads.size() > max && it.hasNext() ) {
-				it.next();
-				it.remove();
-			}
+			trimUnfinished();
 		}
 	}
 
@@ -259,20 +247,28 @@ public class FtpServer extends Server {
 	}
 
 	void markUnfinished(String path, long length) {
-		if( length > 0 ) {
-			unfinishedUploads.put(path, length);
-		} else {
-			unfinishedUploads.remove(path);
+		synchronized (unfinishedUploads) {
+			if( length > 0 ) {
+				unfinishedUploads.put(path, length);
+				trimUnfinished();
+			} else {
+				unfinishedUploads.remove(path);
+			}
 		}
 	}
 
 	void clearUnfinished(String path) {
-		unfinishedUploads.remove(path);
+		synchronized (unfinishedUploads) {
+			unfinishedUploads.remove(path);
+		}
 	}
 
 	/** @return true if an upload of this file stopped when the file was this long */
 	boolean isUnfinished(String path, long length) {
-		Long at = unfinishedUploads.get(path);
+		Long at;
+		synchronized (unfinishedUploads) {
+			at = unfinishedUploads.get(path);
+		}
 		return at != null && at.longValue() == length;
 	}
 	private volatile java.util.List<String> allowedLinkTargets = java.util.Collections.emptyList();
