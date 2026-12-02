@@ -38,7 +38,8 @@ Times are durations: a whole number with `ms`, `s`, `m`, `h` or `d` (`15s`, `10m
 | Property | Default | Meaning |
 |---|---|---|
 | `parley.ftp.port` | 21 | Control port (used by `FtpServer.main`, which runs FTP with explicit TLS, `AUTH TLS`; a server with implicit TLS is made in code) |
-| `parley.ftp.root` | `/ftp` (`C:/ftp` on Windows) | FTP root directory |
+| `parley.ftp.dataStore` | none | Where the server keeps its data: a path or a `filesource:` URL (any file system). `setDataStore(FileSource)` |
+| `parley.ftp.root` | the data store, or `/ftp` (`C:/ftp` on Windows) with none | FTP root directory: a path inside the data store (`/pub` is the folder `pub` in it), or a `filesource:` URL, which names its own file system. `setFtpRoot()` |
 | `parley.ftp.dataTimeout` | `10m` | A transfer that moves no data for this long is aborted with a 426 reply. This is also how long PASV waits for the client to connect. `setDataTimeout()` |
 | `parley.ftp.connectTimeout` | `15s` | Connect timeout for active mode (PORT/EPRT). `setConnectTimeout()` |
 | `parley.ftp.bufferSize` | 65536 bytes | Transfer buffer size. `setBufferSize()` |
@@ -349,11 +350,11 @@ the store:
 - The locks are parley-net's (`StoreLocks`): one lock domain per root, shared with the other servers in
   the JVM that serve it (parley-ssh's SFTP server, say), so an FTP upload and an SFTP write of one file
   keep out of each other too. A root inside one already in use shares its domain.
-- How many servers share the store is the system property `parley.ftp.sharedStore`: `off` (the default:
+- How many servers share the store is the application's to say: `setStoreSharing()` or the setting `parley.ftp.sharedStore` (also under `parley.ftps`): `off` (the default:
   this server alone), `host` (several on one machine) or `cluster` (several anywhere). At start the
   server claims the store of its root and of every virtual host; with `off`, a server elsewhere that
   claims it is refused, and this one doesn't start if the store is already claimed alone. With `host` or
-  `cluster`, every server must serve the same root, where the locks are kept. `parley.ftp.serverId` names
+  `cluster`, every server must serve the same root, where the locks are kept. `setServerId()` or `parley.ftp.serverId` names
   this server among them (default: the host, the name and the port).
 - The locks are kept in the root, in `.parley-net-locks`. The server hides it: it isn't listed and can't
   be reached, so no client can change it.

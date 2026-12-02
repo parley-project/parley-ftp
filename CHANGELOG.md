@@ -2,6 +2,18 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Changed (2026-12-02: the DataStore and sharing come from parley-net)
+
+- **The root and the virtual hosts are made when the server prepares to start, inside its DataStore** (`parley.ftp.dataStore`, parley-net's
+  `AbstractNetServer.getDataStore()`): `parley.ftp.root` is a path in it (`/pub` is the folder `pub`), a `filesource:` URL names its own file system,
+  and with no root the DataStore itself is the root. With no DataStore the root is a path on the default file system, `/ftp` by default, as before.
+  A root that can't be made stops the start. `parley.ftps` servers read `root`, `virtualHosts` and `dataStore` from `parley.ftp` when they have
+  none. `setFtpRoot()` still gives the root in code, and nothing replaces it.
+- **`parley.ftp.fileSource` is removed**, with no alias: the file system comes from the DataStore's URL.
+- **`FtpServer`'s own `setStoreSharing`, `setServerId`, `PROPERTY_SHARED_STORE` and `PROPERTY_SERVER_ID` are gone**: they are
+  `AbstractNetServer`'s (the same names), so the settings file and `parley.ftps` fallbacks apply, and `sharedStore`, `serverId` and
+  `dataStore` are in `getSettingDescriptors()`. A server's default id is made from its own name (it was always `ftp`).
+
 ### Added (2026-12-02: FtpServer describes its settings)
 
 - **`maxUnfinishedUploads`** (`FtpServer.get/setMaxUnfinishedUploads`, `DEFAULT_MAX_UNFINISHED_UPLOADS` 1000, `PROPERTY_MAX_UNFINISHED_UPLOADS`):

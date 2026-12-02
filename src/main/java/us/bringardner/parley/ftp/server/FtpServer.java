@@ -53,21 +53,6 @@ import us.bringardner.parley.net.server.ServerMain;
  */
 public class FtpServer extends Server {
 
-	/**
-	 * System property: how many servers share the store (off, the default: this server alone, and
-	 * a second one is refused; host: several on one machine; cluster: several anywhere). Uploads,
-	 * deletes and renames of one file keep out of each other across all of them, through
-	 * parley-net's {@link us.bringardner.parley.net.lock.StoreLocks}.
-	 * @since 1.1.0
-	 */
-	public static final String PROPERTY_SHARED_STORE = "sharedStore";
-	/**
-	 * System property: this server's id among those that share the store (default: the host, the
-	 * server's name and its port).
-	 * @since 1.1.0
-	 */
-	public static final String PROPERTY_SERVER_ID = "serverId";
-
 	/** The port a server made without one listens on (see {@link FTP#DEFAULT_FTP_PORT}). */
 	public static final int DEFAULT_FTP_PORT = FTP.DEFAULT_FTP_PORT;
 	public static final String FTP_NAME = "ParleyFtp";
@@ -79,7 +64,6 @@ public class FtpServer extends Server {
 	public static final String FTPS_PREFIX = "parley.ftps";
 	/** A properties file main loads into the system properties. */
 		public static final String PROPERTY_ROOT = "root";
-	public static final String PROPERTY_FILE_SOURCE = "fileSource";
     
 	public static final String DEFAULT_ROOT_WINDOWS = "C:/ftp";
 	public static final String DEFAULT_ROOT = "/ftp";
@@ -290,6 +274,10 @@ public class FtpServer extends Server {
 	}
 	private volatile java.util.List<String> allowedLinkTargets = java.util.Collections.emptyList();
 	private FileSource ftpRoot;
+	/** True when code gave the root (setFtpRoot): the settings don't replace it */
+	private boolean ftpRootGiven;
+	/** True for a server that makes its root and virtual hosts from its settings when it starts */
+	private boolean readRootFromSettings;
 	/** SPSV identifiers waiting for their SPDT connection */
 	private final java.util.Map<String, FtpRequestProcessor.SinglePort> singlePorts = new java.util.concurrent.ConcurrentHashMap<String, FtpRequestProcessor.SinglePort>();
 
@@ -461,7 +449,7 @@ public class FtpServer extends Server {
 		}
 	}
 
-	/** @param systemSettings true: the root, file source and virtual hosts come from the system properties */
+	/** @param systemSettings true: the server gets the default root and virtual hosts of its settings when it starts */
 	private void initMe(boolean systemSettings)  {
 		
 		setName("FtpServer");
@@ -476,57 +464,7 @@ public class FtpServer extends Server {
 		
 		setConnectionFactory(newConnectionFactory());
 
-		if( systemSettings ) {
-			//  Determine which FileSource to use
-			String tmp = System.getProperty(FTP_PREFIX+"."+PROPERTY_FILE_SOURCE);
-			if( tmp != null ) {
-				tmp = tmp.toLowerCase(java.util.Locale.ROOT);
-				setFileSourceFactory(FileSourceFactory.getFileSourceFactory(tmp));
-			} else {
-				setFileSourceFactory(FileSourceFactory.getDefaultFactory());
-			}
-		
-		
-			tmp = System.getProperty(FTP_PREFIX+"."+PROPERTY_ROOT);
-			if( tmp == null ) {
-
-				if(System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).indexOf("win") >= 0) {
-					tmp = DEFAULT_ROOT_WINDOWS;
-				} else {
-					tmp = DEFAULT_ROOT;
-				}
-	 
-			}
-		
-			try {
-				setFtpRoot(factory.createFileSource(tmp));
-			} catch (IOException e) {
-				logInfo("Error attmtping set set root "+tmp+" using "+factory.getTypeId()+" factory");
-			}
-
-			tmp = System.getProperty(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS);
-			if( tmp != null ) {
-				for(String entry : tmp.split(";")) {
-					entry = entry.trim();
-					if( entry.isEmpty() ) {
-						continue;
-					}
-					int eq = entry.indexOf('=');
-					if( eq <= 0 ) {
-						logError(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS+": expected name=root, not "+entry);
-						continue;
-					}
-					String name = entry.substring(0, eq).trim();
-					String path = entry.substring(eq+1).trim();
-					try {
-						addVirtualHost(name, factory.createFileSource(path));
-					} catch (IOException | RuntimeException e) {
-						logError(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS+": can't add "+name+" at "+path, e);
-					}
-				}
-			}
-		}
-		
+		readRootFromSettings = systemSettings;
 	}
 	
 	
@@ -561,12 +499,86 @@ public class FtpServer extends Server {
 		}
 	}
 
-	/** After the settings are read: the stores of the roots are claimed (a problem is the server's startup error) */
+	/**
+	 * The root of a server that wasn't given one, and its virtual hosts, from the settings. A root is a path inside the
+	 * DataStore ({@link #getDataStore()}): {@code /ftp} is the folder {@code ftp} in it, and with no root setting the
+	 * root is the DataStore itself. A {@code filesource:} URL names its own file system and is used as it is. With no
+	 * DataStore a path is on the default file system, as it was, and with no root setting the root is {@value #DEFAULT_ROOT}
+	 * ({@value #DEFAULT_ROOT_WINDOWS} on Windows).
+	 */
+	private void openRoots() throws IOException {
+		if( ftpRootGiven || !readRootFromSettings ) {
+			return;
+		}
+		String text = getInheritedProperty(PROPERTY_ROOT);
+		FileSource root;
+		if( text == null || text.trim().isEmpty() ) {
+			if( getDataStore() != null ) {
+				root = getDataStore();
+			} else {
+				root = factory.createFileSource(System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).indexOf("win") >= 0
+						? DEFAULT_ROOT_WINDOWS : DEFAULT_ROOT);
+			}
+		} else {
+			root = resolveInDataStore(text);
+		}
+		try {
+			applyFtpRoot(root);
+		} catch (IOException | RuntimeException e) {
+			throw new IOException("Can't use "+FTP_PREFIX+"."+PROPERTY_ROOT+" "+FileSourceFactory.safe(text == null ? root.getAbsolutePath() : text.trim())
+					+": "+e.getMessage(), e);
+		}
+		String tmp = getInheritedProperty(PROPERTY_VIRTUAL_HOSTS);
+		if( tmp != null ) {
+			for(String entry : tmp.split(";")) {
+				entry = entry.trim();
+				if( entry.isEmpty() ) {
+					continue;
+				}
+				int eq = entry.indexOf('=');
+				if( eq <= 0 ) {
+					logError(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS+": expected name=root, not "+entry);
+					continue;
+				}
+				String name = entry.substring(0, eq).trim();
+				String path = entry.substring(eq+1).trim();
+				try {
+					addVirtualHost(name, resolveInDataStore(path));
+				} catch (IOException | RuntimeException e) {
+					logError(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS+": can't add "+name+" at "+FileSourceFactory.safe(path), e);
+				}
+			}
+		}
+	}
+
+	/** A path in the DataStore, a URL as it is, or (with no DataStore) a path on the default file system */
+	private FileSource resolveInDataStore(String text) throws IOException {
+		String t = text.trim();
+		if( FileSourceFactory.isUrl(t) ) {
+			return FileSource.of(t);
+		}
+		FileSource store = getDataStore();
+		if( store == null ) {
+			return factory.createFileSource(t);
+		}
+		String rel = t.replace('\\', '/');
+		while( rel.startsWith("/") ) {
+			rel = rel.substring(1);
+		}
+		return rel.isEmpty() ? store : store.getChild(rel);
+	}
+
+	/** After the settings are read: the roots are made, and their stores claimed (a problem is the server's startup error) */
 	@Override
 	protected Throwable prepareToStart() {
 		Throwable ret = super.prepareToStart();
 		if( ret != null ) {
 			return ret;
+		}
+		try {
+			openRoots();
+		} catch (IOException | RuntimeException e) {
+			return e;
 		}
 		if( lockDomains.isEmpty() ) {
 			try {
@@ -585,29 +597,7 @@ public class FtpServer extends Server {
 		releaseStores();
 	}
 
-	/** Set by a launcher: how the servers that share the roots' stores are let in (null: {@link #PROPERTY_SHARED_STORE}) */
-	private volatile us.bringardner.parley.net.lock.Sharing storeSharing;
-	/** Set by a launcher: this server's id among those that share the store (null: {@link #PROPERTY_SERVER_ID}) */
-	private volatile String serverId;
 	private volatile String externalAddress;
-
-	/**
-	 * @param sharing how the servers that share this server's store are let in, instead of the
-	 * {@code parley.ftp.}{@value #PROPERTY_SHARED_STORE} system property (null: the property). Read when the server starts.
-	 * @since 2.0.0
-	 */
-	public void setStoreSharing(us.bringardner.parley.net.lock.Sharing sharing) {
-		this.storeSharing = sharing;
-	}
-
-	/**
-	 * @param serverId this server's id among those that share the store, instead of the
-	 * {@code parley.ftp.}{@value #PROPERTY_SERVER_ID} system property (null: the property). Read when the server starts.
-	 * @since 2.0.0
-	 */
-	public void setServerId(String serverId) {
-		this.serverId = serverId;
-	}
 
 	/**
 	 * @return the address passive replies name when it isn't the one the client connected to (the
@@ -638,10 +628,8 @@ public class FtpServer extends Server {
 		java.util.List<FileSource> roots = new java.util.ArrayList<FileSource>();
 		roots.add(getFtpRoot());
 		roots.addAll(virtualHosts.values());
-		us.bringardner.parley.net.lock.Sharing sharing = storeSharing != null ? storeSharing
-				: us.bringardner.parley.net.lock.StoreLocks.sharing(FTP_PREFIX+"."+PROPERTY_SHARED_STORE);
-		String id = serverId != null ? serverId
-				: us.bringardner.parley.net.lock.StoreLocks.serverId(FTP_PREFIX+"."+PROPERTY_SERVER_ID, "ftp", getPort());
+		us.bringardner.parley.net.lock.Sharing sharing = getStoreSharing();
+		String id = getServerId();
 		for(FileSource root : roots) {
 			us.bringardner.parley.net.lock.LockDomain d = us.bringardner.parley.net.lock.StoreLocks.get().acquire(root, sharing);
 			lockDomains.add(d);
@@ -724,6 +712,11 @@ public class FtpServer extends Server {
 	}
 
 	public void setFtpRoot(FileSource ftpRoot) throws IOException {
+		applyFtpRoot(ftpRoot);
+		this.ftpRootGiven = true;
+	}
+
+	private void applyFtpRoot(FileSource ftpRoot) throws IOException {
 		if( !ftpRoot.exists() ){
 			ftpRoot.mkdirs();
 		} else if( !ftpRoot.isDirectory() ) {
@@ -914,6 +907,8 @@ public class FtpServer extends Server {
 	@Override
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
+		ret.add(dataStoreDescriptor());
+		ret.addAll(storeSharingDescriptors());
 		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MIN_PORT, SettingType.WHOLE_NUMBER)
 				.label("Lowest passive port")
 				.description("The lowest port a passive (PASV, EPSV) data connection is opened on. Open this range in the firewall.")
