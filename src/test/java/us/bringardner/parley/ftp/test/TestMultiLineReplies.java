@@ -59,12 +59,7 @@ public class TestMultiLineReplies {
 				return new ByteArrayInputStream(new byte[0]);
 			}
 		};
-		p.setConnection(new Connection(fake, true) {
-			@Override
-			public SSLContext getSSLContext(String sslOrTsl) {
-				return null;
-			}
-		});
+		p.setConnection(new Connection(fake, true));
 		return out;
 	}
 
