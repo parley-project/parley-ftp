@@ -51,8 +51,8 @@ public class TestFtpStoreClaim {
 	public void setUp() {
 		System.setProperty(FtpServer.FTP_PREFIX + "." + Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROP_FILE_NAME);
-		sharingBefore = System.getProperty(FtpServer.SHARED_STORE_PROPERTY);
-		System.setProperty(FtpServer.SHARED_STORE_PROPERTY, "off");
+		sharingBefore = System.getProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE);
+		System.setProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE, "off");
 	}
 
 	@AfterEach
@@ -61,9 +61,9 @@ public class TestFtpStoreClaim {
 			s.stop();
 		}
 		if (sharingBefore == null) {
-			System.clearProperty(FtpServer.SHARED_STORE_PROPERTY);
+			System.clearProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE);
 		} else {
-			System.setProperty(FtpServer.SHARED_STORE_PROPERTY, sharingBefore);
+			System.setProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE, sharingBefore);
 		}
 	}
 

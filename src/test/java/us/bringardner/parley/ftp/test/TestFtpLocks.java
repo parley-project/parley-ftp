@@ -51,7 +51,7 @@ public class TestFtpLocks {
 	public void setUp() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
-		sharingBefore = System.getProperty(FtpServer.SHARED_STORE_PROPERTY);
+		sharingBefore = System.getProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE);
 		File scratch = new File(FtpTestSupport.scratchDir("FtpLocks"));
 		scratch.mkdirs();
 		rootDir = Files.createTempDirectory(scratch.toPath(), "root").toFile();
@@ -59,7 +59,7 @@ public class TestFtpLocks {
 	}
 
 	private void start(Sharing sharing) throws Exception {
-		System.setProperty(FtpServer.SHARED_STORE_PROPERTY, sharing.name().toLowerCase());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE, sharing.name().toLowerCase());
 		server = new FtpServer();
 		server.setSecure(false);
 		server.setFtpRoot(root);
@@ -86,9 +86,9 @@ public class TestFtpLocks {
 			}
 		}
 		if( sharingBefore == null ) {
-			System.clearProperty(FtpServer.SHARED_STORE_PROPERTY);
+			System.clearProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE);
 		} else {
-			System.setProperty(FtpServer.SHARED_STORE_PROPERTY, sharingBefore);
+			System.setProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE, sharingBefore);
 		}
 	}
 

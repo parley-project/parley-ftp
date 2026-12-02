@@ -59,13 +59,13 @@ public class FtpServer extends Server {
 	 * parley-net's {@link us.bringardner.parley.net.lock.StoreLocks}.
 	 * @since 1.1.0
 	 */
-	public static final String SHARED_STORE_PROPERTY = "parley.ftp.sharedStore";
+	public static final String PROPERTY_SHARED_STORE = "sharedStore";
 	/**
 	 * System property: this server's id among those that share the store (default: the host, the
 	 * server's name and its port).
 	 * @since 1.1.0
 	 */
-	public static final String SERVER_ID_PROPERTY = "parley.ftp.serverId";
+	public static final String PROPERTY_SERVER_ID = "serverId";
 
 	public static final int FTP_PORT = 21;
 	public static final int FTP_SSL_PORT = 421;
@@ -77,9 +77,8 @@ public class FtpServer extends Server {
 	/** The prefix of the properties of an FTP server with implicit TLS. */
 	public static final String FTPS_PREFIX = "parley.ftps";
 	/** A properties file main loads into the system properties. */
-	public static final String CONFIG_PROP = FTP_PREFIX+".configFile";
-	public static final String ROOT_PROP = FTP_PREFIX+".root";
-	public static final String FILE_SOURCE_PROP = FTP_PREFIX+".fileSource";
+		public static final String PROPERTY_ROOT = "root";
+	public static final String PROPERTY_FILE_SOURCE = "fileSource";
     
 	public static final String DEFAULT_ROOT_WINDOWS = "C:/ftp";
 	public static final String DEFAULT_ROOT = "/ftp";
@@ -171,7 +170,7 @@ public class FtpServer extends Server {
 	 * Virtual hosts for HOST (RFC 7151): {@code name=root;name=root}, each root a path in the server's
 	 * file system. See {@link #addVirtualHost(String, FileSource)}.
 	 */
-	public static final String VIRTUAL_HOSTS_PROP = FTP_PREFIX+".virtualHosts";
+	public static final String PROPERTY_VIRTUAL_HOSTS = "virtualHosts";
 
 	//  Defaults: readSettings() reads each one under the server's prefix when it is made
 	private volatile int bufferSize = DEFAULT_BUFFER_SIZE;
@@ -315,7 +314,7 @@ public class FtpServer extends Server {
 
 	@Override
 	protected String getSettingsFileProperty() {
-		return CONFIG_PROP;
+		return FTP_PREFIX+"."+PROPERTY_CONFIG_FILE;
 	}
 
 	/** The settings file is read when the server starts: what was read from the settings before is read again. */
@@ -450,7 +449,7 @@ public class FtpServer extends Server {
 
 		if( systemSettings ) {
 			//  Determine which FileSource to use
-			String tmp = System.getProperty(FILE_SOURCE_PROP);
+			String tmp = System.getProperty(FTP_PREFIX+"."+PROPERTY_FILE_SOURCE);
 			if( tmp != null ) {
 				tmp = tmp.toLowerCase(java.util.Locale.ROOT);
 				setFileSourceFactory(FileSourceFactory.getFileSourceFactory(tmp));
@@ -459,7 +458,7 @@ public class FtpServer extends Server {
 			}
 		
 		
-			tmp = System.getProperty(ROOT_PROP);
+			tmp = System.getProperty(FTP_PREFIX+"."+PROPERTY_ROOT);
 			if( tmp == null ) {
 
 				if(System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).indexOf("win") >= 0) {
@@ -476,7 +475,7 @@ public class FtpServer extends Server {
 				logInfo("Error attmtping set set root "+tmp+" using "+factory.getTypeId()+" factory");
 			}
 
-			tmp = System.getProperty(VIRTUAL_HOSTS_PROP);
+			tmp = System.getProperty(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS);
 			if( tmp != null ) {
 				for(String entry : tmp.split(";")) {
 					entry = entry.trim();
@@ -485,7 +484,7 @@ public class FtpServer extends Server {
 					}
 					int eq = entry.indexOf('=');
 					if( eq <= 0 ) {
-						logError(VIRTUAL_HOSTS_PROP+": expected name=root, not "+entry);
+						logError(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS+": expected name=root, not "+entry);
 						continue;
 					}
 					String name = entry.substring(0, eq).trim();
@@ -493,7 +492,7 @@ public class FtpServer extends Server {
 					try {
 						addVirtualHost(name, factory.createFileSource(path));
 					} catch (IOException | RuntimeException e) {
-						logError(VIRTUAL_HOSTS_PROP+": can't add "+name+" at "+path, e);
+						logError(FTP_PREFIX+"."+PROPERTY_VIRTUAL_HOSTS+": can't add "+name+" at "+path, e);
 					}
 				}
 			}
@@ -507,7 +506,7 @@ public class FtpServer extends Server {
 	private final java.util.List<us.bringardner.parley.net.lock.StoreClaim> storeClaims = new java.util.ArrayList<>();
 
 	/**
-	 * Claims the store of the root and of every virtual host (see {@link #SHARED_STORE_PROPERTY})
+	 * Claims the store of the root and of every virtual host (see {@link #PROPERTY_SHARED_STORE})
 	 * before accepting connections: with sharing off a second server on one is refused, shared
 	 * the servers that share it are let in. Fails to start if a claim fails. The claim is made when
 	 * the server prepares to start, after its settings are read, so the roots are the ones the settings give.
@@ -557,15 +556,15 @@ public class FtpServer extends Server {
 		releaseStores();
 	}
 
-	/** Set by a launcher: how the servers that share the roots' stores are let in (null: {@link #SHARED_STORE_PROPERTY}) */
+	/** Set by a launcher: how the servers that share the roots' stores are let in (null: {@link #PROPERTY_SHARED_STORE}) */
 	private volatile us.bringardner.parley.net.lock.Sharing storeSharing;
-	/** Set by a launcher: this server's id among those that share the store (null: {@link #SERVER_ID_PROPERTY}) */
+	/** Set by a launcher: this server's id among those that share the store (null: {@link #PROPERTY_SERVER_ID}) */
 	private volatile String serverId;
 	private volatile String externalAddress;
 
 	/**
 	 * @param sharing how the servers that share this server's store are let in, instead of the
-	 * {@value #SHARED_STORE_PROPERTY} system property (null: the property). Read when the server starts.
+	 * {@code parley.ftp.}{@value #PROPERTY_SHARED_STORE} system property (null: the property). Read when the server starts.
 	 * @since 2.0.0
 	 */
 	public void setStoreSharing(us.bringardner.parley.net.lock.Sharing sharing) {
@@ -574,7 +573,7 @@ public class FtpServer extends Server {
 
 	/**
 	 * @param serverId this server's id among those that share the store, instead of the
-	 * {@value #SERVER_ID_PROPERTY} system property (null: the property). Read when the server starts.
+	 * {@code parley.ftp.}{@value #PROPERTY_SERVER_ID} system property (null: the property). Read when the server starts.
 	 * @since 2.0.0
 	 */
 	public void setServerId(String serverId) {
@@ -611,9 +610,9 @@ public class FtpServer extends Server {
 		roots.add(getFtpRoot());
 		roots.addAll(virtualHosts.values());
 		us.bringardner.parley.net.lock.Sharing sharing = storeSharing != null ? storeSharing
-				: us.bringardner.parley.net.lock.StoreLocks.sharing(SHARED_STORE_PROPERTY);
+				: us.bringardner.parley.net.lock.StoreLocks.sharing(FTP_PREFIX+"."+PROPERTY_SHARED_STORE);
 		String id = serverId != null ? serverId
-				: us.bringardner.parley.net.lock.StoreLocks.serverId(SERVER_ID_PROPERTY, "ftp", getPort());
+				: us.bringardner.parley.net.lock.StoreLocks.serverId(FTP_PREFIX+"."+PROPERTY_SERVER_ID, "ftp", getPort());
 		for(FileSource root : roots) {
 			us.bringardner.parley.net.lock.LockDomain d = us.bringardner.parley.net.lock.StoreLocks.get().acquire(root, sharing);
 			lockDomains.add(d);
@@ -635,7 +634,7 @@ public class FtpServer extends Server {
 	public FileSource getFtpRoot() throws IOException {
 		if( ftpRoot == null ) {
 			// e.g. the configured root could not be created
-			throw new IOException("The FTP root is not configured (see "+ROOT_PROP+")");
+			throw new IOException("The FTP root is not configured (see "+FTP_PREFIX+"."+PROPERTY_ROOT+")");
 		}
 		if( !ftpRoot.exists()){
 			ftpRoot.mkdirs();

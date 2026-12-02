@@ -17,6 +17,10 @@
   replace `EXTERNAL_ADDRESS_PROP`, `PASIVE_CONTROL_PORT_PROP`, `PASIVE_CONTROL_MIN_PROP`, `PASIVE_CONTROL_MAX_PROP`,
   `BUFFER_SIZE_PROP`, `DATA_TIMEOUT_PROP`, `CONNECT_TIMEOUT_PROP`, `ALLOW_FOREIGN_DATA_ADDRESS_PROP`, `SYMLINK_POLICY_PROP`,
   `UPLOAD_MODE_PROP`, `STORE_AT_OFFSET_PROP` and `ALLOWED_LINK_TARGETS_PROP`, which held the full name under `parley.ftp`.
+- **The system-property constants follow the same rule**: `PROPERTY_ROOT`, `PROPERTY_FILE_SOURCE`, `PROPERTY_VIRTUAL_HOSTS`,
+  `PROPERTY_SHARED_STORE` and `PROPERTY_SERVER_ID` hold the bare name (read under `parley.ftp.`). They replace `ROOT_PROP`,
+  `FILE_SOURCE_PROP`, `VIRTUAL_HOSTS_PROP`, `SHARED_STORE_PROPERTY` and `SERVER_ID_PROPERTY`; `CONFIG_PROP` is gone (core's
+  `PROPERTY_CONFIG_FILE`). The property names themselves are unchanged.
 - **`FtpServer.setExternalAddress(String)`**, so the address passive replies name can be set on the object; empty goes back to the
   `externalAddress` setting.
 

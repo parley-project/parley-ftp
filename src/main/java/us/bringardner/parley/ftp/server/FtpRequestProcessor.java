@@ -217,7 +217,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	/**
 	 * The file's lock, for an upload, a delete or a rename: taken at once, or the client is told the
 	 * file is busy (450) and null is returned. It reaches the other sessions here and the servers
-	 * that share the store (see {@link FtpServer#SHARED_STORE_PROPERTY}); downloads don't take it.
+	 * that share the store (see {@link FtpServer#PROPERTY_SHARED_STORE}); downloads don't take it.
 	 *
 	 * @return the lock (close it when the change is done, from any thread), or null if busy
 	 * @since 1.1.0
@@ -227,7 +227,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		us.bringardner.parley.net.lock.LockDomain d = locks.acquireFor(f);
 		if( d == null && sessionDomain == null ) {
 			// a root outside every server's (a virtual host added while running, say): this session's own
-			sessionDomain = locks.acquire(getFtpRoot(), us.bringardner.parley.net.lock.StoreLocks.sharing(FtpServer.SHARED_STORE_PROPERTY));
+			sessionDomain = locks.acquire(getFtpRoot(), us.bringardner.parley.net.lock.StoreLocks.sharing(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE));
 			d = locks.acquireFor(f);
 		}
 		if( d == null ) {
