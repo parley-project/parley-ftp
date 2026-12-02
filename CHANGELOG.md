@@ -4,6 +4,7 @@
 
 ### Added (2026-12-02: FtpServer describes its settings)
 
+- **`FtpServer.FTP_NAME` is `ParleyFtp`** (was `JFtp`): the name of a server made without one, as logs and session ids show it.
 - **`FtpServer.getSettingDescriptors()`** lists the FTP settings after those of `Server`: `passiveMinPort`, `passiveMaxPort`,
   `passivePort`, `externalAddress`, `dataTimeout`, `connectTimeout`, `symlinkPolicy`, `allowedLinkTargets`,
   `allowForeignDataAddress`, `uploadMode`, `storeAtOffset`, `bufferSize` and `linger` (seconds, -1 off), so an admin can list,

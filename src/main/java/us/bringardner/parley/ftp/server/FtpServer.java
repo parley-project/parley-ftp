@@ -69,7 +69,7 @@ public class FtpServer extends Server {
 
 	public static final int FTP_PORT = 21;
 	public static final int FTP_SSL_PORT = 421;
-	public static final String FTP_NAME = "JFtp";
+	public static final String FTP_NAME = "ParleyFtp";
 	
 	
 	/** The prefix of the properties of an FTP server. */
