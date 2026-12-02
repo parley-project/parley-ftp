@@ -7,6 +7,8 @@
 - **`maxUnfinishedUploads`** (`FtpServer.get/setMaxUnfinishedUploads`, `DEFAULT_MAX_UNFINISHED_UPLOADS` 1000, `PROPERTY_MAX_UNFINISHED_UPLOADS`):
   how many unfinished uploads are remembered for `REST` and `STOR` to carry on with, was the fixed package-private `MAX_UNFINISHED_UPLOADS`.
   An advanced setting; 0 remembers none.
+- **`FTP.FTP_PORT` and `FtpServer.FTP_PORT` are `DEFAULT_FTP_PORT`** (21, one definition: `FtpServer.DEFAULT_FTP_PORT` is `FTP`'s). **`FTP_SSL_PORT` is
+  removed**: nothing used it, and 421 is not an FTP port (implicit TLS is usually 990; give the server the port).
 - **`FtpServer.FTP_NAME` is `ParleyFtp`** (was `JFtp`): the name of a server made without one, as logs and session ids show it.
 - **`FtpServer.getSettingDescriptors()`** lists the FTP settings after those of `Server`: `passiveMinPort`, `passiveMaxPort`,
   `passivePort`, `externalAddress`, `dataTimeout`, `connectTimeout`, `symlinkPolicy`, `allowedLinkTargets`,

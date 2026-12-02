@@ -80,8 +80,8 @@ public interface FTP {
 	            NOOP <CRLF>
 
 */
-    public static final int FTP_PORT = 21;
-    public static final int FTP_SSL_PORT = 421;
+    /** The port FTP is on (RFC 959), for a client or server not told another. */
+    public static final int DEFAULT_FTP_PORT = 21;
     public static final String TYPE_ASCII = "A";
     public static final String TYPE_IMAGE = "I";
     

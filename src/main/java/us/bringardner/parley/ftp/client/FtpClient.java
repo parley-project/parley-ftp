@@ -210,7 +210,7 @@ public class FtpClient extends SecureBaseObject implements FTP {
 	private volatile String language;
 	/** Send HOST before logging in (RFC 7151) */
 	private volatile boolean sendHost = true;
-	private volatile int port = FTP_PORT;
+	private volatile int port = DEFAULT_FTP_PORT;
 	private volatile boolean useSsl;
 	/**
 	 * One command at a time on the control connection, and the connection state that goes

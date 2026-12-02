@@ -33,6 +33,7 @@ package us.bringardner.parley.ftp.server;
 import java.io.IOException;
 import java.util.List;
 
+import us.bringardner.parley.ftp.FTP;
 import us.bringardner.parley.core.setting.SettingDescriptor;
 import us.bringardner.parley.core.setting.SettingType;
 import us.bringardner.parley.core.setting.SettingProblem;
@@ -67,8 +68,8 @@ public class FtpServer extends Server {
 	 */
 	public static final String PROPERTY_SERVER_ID = "serverId";
 
-	public static final int FTP_PORT = 21;
-	public static final int FTP_SSL_PORT = 421;
+	/** The port a server made without one listens on (see {@link FTP#DEFAULT_FTP_PORT}). */
+	public static final int DEFAULT_FTP_PORT = FTP.DEFAULT_FTP_PORT;
 	public static final String FTP_NAME = "ParleyFtp";
 	
 	
@@ -353,11 +354,11 @@ public class FtpServer extends Server {
 	}
 
 	public FtpServer() {
-		this(FTP_PORT,FTP_NAME,false);
+		this(DEFAULT_FTP_PORT,FTP_NAME,false);
 	}
 	
 	public FtpServer(boolean secure) {
-		this(FTP_PORT,FTP_NAME,secure);
+		this(DEFAULT_FTP_PORT,FTP_NAME,secure);
 	}
 
 	/**
@@ -403,7 +404,7 @@ public class FtpServer extends Server {
 	}
 	
 	public FtpServer(FileSource root, boolean secure) {
-		this(FTP_PORT,FTP_NAME,secure);
+		this(DEFAULT_FTP_PORT,FTP_NAME,secure);
 		// root was previously ignored
 		try {
 			setFtpRoot(root);
@@ -422,7 +423,7 @@ public class FtpServer extends Server {
 				System.err.println(FTP_PREFIX+".secure is no longer read: FtpServer.main runs FTP with explicit TLS (AUTH TLS); "
 						+"a server with implicit TLS is made in code (secure true)");
 			}
-			return java.util.Collections.singletonList(ServerMain.service(new FtpServer(FTP_PORT, FTP_NAME, false), "FtpServer"));
+			return java.util.Collections.singletonList(ServerMain.service(new FtpServer(DEFAULT_FTP_PORT, FTP_NAME, false), "FtpServer"));
 		});
 	}
 
