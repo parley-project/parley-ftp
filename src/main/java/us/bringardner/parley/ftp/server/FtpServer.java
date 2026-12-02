@@ -550,23 +550,6 @@ public class FtpServer extends Server {
 		}
 	}
 
-	/** A path in the DataStore, a URL as it is, or (with no DataStore) a path on the default file system */
-	private FileSource resolveInDataStore(String text) throws IOException {
-		String t = text.trim();
-		if( FileSourceFactory.isUrl(t) ) {
-			return FileSource.of(t);
-		}
-		FileSource store = getDataStore();
-		if( store == null ) {
-			return factory.createFileSource(t);
-		}
-		String rel = t.replace('\\', '/');
-		while( rel.startsWith("/") ) {
-			rel = rel.substring(1);
-		}
-		return rel.isEmpty() ? store : store.getChild(rel);
-	}
-
 	/** After the settings are read: the roots are made, and their stores claimed (a problem is the server's startup error) */
 	@Override
 	protected Throwable prepareToStart() {
