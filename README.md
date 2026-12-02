@@ -42,6 +42,7 @@ Times are durations: a whole number with `ms`, `s`, `m`, `h` or `d` (`15s`, `10m
 | `parley.ftp.dataTimeout` | `10m` | A transfer that moves no data for this long is aborted with a 426 reply. This is also how long PASV waits for the client to connect. `setDataTimeout()` |
 | `parley.ftp.connectTimeout` | `15s` | Connect timeout for active mode (PORT/EPRT). `setConnectTimeout()` |
 | `parley.ftp.bufferSize` | 65536 bytes | Transfer buffer size. `setBufferSize()` |
+| `parley.ftp.maxUnfinishedUploads` | 1000 | How many unfinished uploads are remembered so `REST` and `STOR` can carry on with them; the oldest are forgotten first, 0 remembers none. `setMaxUnfinishedUploads()` |
 | `parley.ftp.passiveMinPort` / `parley.ftp.passiveMaxPort` | 10333 / 65333 | Passive (PASV/EPSV) port range, the server's own; busy ports are skipped. `setPassivePortRange()` |
 | `parley.ftp.externalAddress` | control connection address | Address advertised in PASV replies (for NAT) |
 | `parley.ftp.allowForeignDataAddress` | false | Allow PORT/EPRT to other hosts or ports below 1024, and PASV connections from other hosts (needed only for FXP). `setAllowForeignDataAddress()` |

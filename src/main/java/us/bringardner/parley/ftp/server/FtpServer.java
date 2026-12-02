@@ -183,8 +183,11 @@ public class FtpServer extends Server {
 	/** The ports this server's passive data connections are opened on */
 	private final PassivePorts passivePorts = new PassivePorts();
 
-	/** How many unfinished uploads are remembered (the oldest are forgotten first). */
-	static final int MAX_UNFINISHED_UPLOADS = 1000;
+	/** The default of {@link #PROPERTY_MAX_UNFINISHED_UPLOADS}: how many unfinished uploads are remembered. */
+	public static final int DEFAULT_MAX_UNFINISHED_UPLOADS = 1000;
+	/** Property: how many unfinished uploads are remembered (the oldest are forgotten first; 0 remembers none). */
+	public static final String PROPERTY_MAX_UNFINISHED_UPLOADS = "maxUnfinishedUploads";
+	private volatile int maxUnfinishedUploads = DEFAULT_MAX_UNFINISHED_UPLOADS;
 	/**
 	 * Files an upload left unfinished (path to the length it stopped at), so that REST and STOR can
 	 * carry on with them. A file that isn't here is complete as far as the server knows, and REST
@@ -194,8 +197,8 @@ public class FtpServer extends Server {
 	 */
 	private final java.util.Map<String,Long> unfinishedUploads = java.util.Collections.synchronizedMap(new UnfinishedUploads());
 
-	/** The oldest entries go first once there are {@link FtpServer#MAX_UNFINISHED_UPLOADS}. */
-	private static final class UnfinishedUploads extends java.util.LinkedHashMap<String,Long> {
+	/** The oldest entries go first once there are {@link FtpServer#getMaxUnfinishedUploads()}. */
+	private final class UnfinishedUploads extends java.util.LinkedHashMap<String,Long> {
 		private static final long serialVersionUID = 1L;
 
 		UnfinishedUploads() {
@@ -204,7 +207,31 @@ public class FtpServer extends Server {
 
 		@Override
 		protected boolean removeEldestEntry(java.util.Map.Entry<String,Long> eldest) {
-			return size() > MAX_UNFINISHED_UPLOADS;
+			return size() > maxUnfinishedUploads;
+		}
+	}
+
+	/** @return how many unfinished uploads are remembered, so REST and STOR can carry on with them (default {@link #DEFAULT_MAX_UNFINISHED_UPLOADS}). */
+	public int getMaxUnfinishedUploads() {
+		return maxUnfinishedUploads;
+	}
+
+	/**
+	 * @param max how many unfinished uploads to remember; the oldest are forgotten first, now too if there
+	 * are more than this; 0 remembers none, so no upload can be carried on.
+	 * @throws IllegalArgumentException if max is negative
+	 */
+	public void setMaxUnfinishedUploads(int max) {
+		if( max < 0 ) {
+			throw new IllegalArgumentException(PROPERTY_MAX_UNFINISHED_UPLOADS+" must be >= 0");
+		}
+		this.maxUnfinishedUploads = max;
+		synchronized (unfinishedUploads) {
+			java.util.Iterator<String> it = unfinishedUploads.keySet().iterator();
+			while( unfinishedUploads.size() > max && it.hasNext() ) {
+				it.next();
+				it.remove();
+			}
 		}
 	}
 
@@ -419,6 +446,7 @@ public class FtpServer extends Server {
 		tmp = getProperty(propertyName(PROPERTY_UPLOAD_MODE));
 		uploadMode = tmp == null || tmp.trim().isEmpty() ? UploadMode.ATOMIC : UploadMode.parse(tmp);
 		storeAtOffset = getBooleanProperty(propertyName(PROPERTY_STORE_AT_OFFSET), false);
+		maxUnfinishedUploads = Math.max(0, getIntProperty(propertyName(PROPERTY_MAX_UNFINISHED_UPLOADS), DEFAULT_MAX_UNFINISHED_UPLOADS));
 		int min = getIntProperty(sharedName(PROPERTY_PASSIVE_MIN_PORT), PassivePorts.DEFAULT_MIN);
 		int max = getIntProperty(sharedName(PROPERTY_PASSIVE_MAX_PORT), PassivePorts.DEFAULT_MAX);
 		try {
@@ -953,6 +981,15 @@ public class FtpServer extends Server {
 				.advanced(true)
 				.setter(value -> setStoreAtOffset(Boolean.parseBoolean(value)))
 				.getter(() -> String.valueOf(isStoreAtOffset()))
+				.build());
+		ret.add(SettingDescriptor.builder(PROPERTY_MAX_UNFINISHED_UPLOADS, SettingType.WHOLE_NUMBER)
+				.label("Unfinished uploads remembered")
+				.description("How many unfinished uploads the server remembers so REST and STOR can carry on with them; the oldest are forgotten first. 0 remembers none.")
+				.defaultValue(String.valueOf(DEFAULT_MAX_UNFINISHED_UPLOADS))
+				.min(0).max(Integer.MAX_VALUE)
+				.advanced(true)
+				.setter(value -> setMaxUnfinishedUploads(Integer.parseInt(value)))
+				.getter(() -> String.valueOf(getMaxUnfinishedUploads()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_BUFFER_SIZE, SettingType.WHOLE_NUMBER)
 				.label("Transfer buffer size")

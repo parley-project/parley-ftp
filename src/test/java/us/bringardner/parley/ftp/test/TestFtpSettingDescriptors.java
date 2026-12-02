@@ -39,7 +39,7 @@ public class TestFtpSettingDescriptors {
 		Set<String> keys = keys(new FtpServer());
 		for(String key : new String[] { "port", "maxIdleTime", "virtualThreads", "passiveMinPort", "passiveMaxPort",
 				"externalAddress", "dataTimeout", "symlinkPolicy", "allowedLinkTargets", "allowForeignDataAddress",
-				"uploadMode", "storeAtOffset", "bufferSize", "connectTimeout", "passivePort" }) {
+				"uploadMode", "storeAtOffset", "bufferSize", "connectTimeout", "passivePort", "maxUnfinishedUploads" }) {
 			assertTrue(keys.contains(key), key);
 		}
 	}
