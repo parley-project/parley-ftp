@@ -43,7 +43,7 @@ import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.net.IProcessor;
 import us.bringardner.parley.net.IProcessorFactory;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 import us.bringardner.parley.net.server.ServerMain;
 
 
@@ -51,7 +51,7 @@ import us.bringardner.parley.net.server.ServerMain;
  * @author Tony Bringardner
  *
  */
-public class FtpServer extends Server {
+public class FtpServer extends BlockingServer {
 
 	/** The port a server made without one listens on (see {@link FTP#DEFAULT_FTP_PORT}). */
 	public static final int DEFAULT_FTP_PORT = FTP.DEFAULT_FTP_PORT;

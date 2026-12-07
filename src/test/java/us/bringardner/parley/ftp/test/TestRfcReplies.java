@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 
 /**
  * Replies as RFC 959 (with section 5.4's lists), RFC 2389, RFC 2428 and RFC 3659 give them, and
@@ -40,7 +40,7 @@ public class TestRfcReplies {
 				+ " admin  , a , READ|WRITE|ADMIN\n"
 				+ " nobody , n , \n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROP_FILE_NAME, acl.getPath());
-		System.setProperty(FtpServer.FTP_PREFIX + "." + Server.AUTHENTICATION_PROVIDER_PROPERTY,
+		System.setProperty(FtpServer.FTP_PREFIX + "." + BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY,
 				FileUserRegistry.class.getCanonicalName());
 		server = RawFtp.startServer(PORT, root);
 	}
@@ -48,7 +48,7 @@ public class TestRfcReplies {
 	@AfterAll
 	public static void stopServer() throws Exception {
 		System.clearProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROP_FILE_NAME);
-		System.clearProperty(FtpServer.FTP_PREFIX + "." + Server.AUTHENTICATION_PROVIDER_PROPERTY);
+		System.clearProperty(FtpServer.FTP_PREFIX + "." + BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY);
 		if (server != null) {
 			server.stop();
 		}

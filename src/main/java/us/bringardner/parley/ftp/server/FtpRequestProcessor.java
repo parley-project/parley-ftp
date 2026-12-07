@@ -57,7 +57,7 @@ import us.bringardner.parley.iam.credential.PasswordCredential;
 import us.bringardner.parley.io.IoUtils;
 import us.bringardner.parley.net.server.AbstractCommandProcessor;
 import us.bringardner.parley.net.server.IRequestContext;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 
 /**
  * @author Tony Bringardner
@@ -681,7 +681,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 	/** @return the FtpServer this session belongs to, null if it was started by some other kind of server */
 	public FtpServer ftpServer() {
-		Server server = getServer();
+		BlockingServer server = getServer();
 		return server instanceof FtpServer ? (FtpServer) server : null;
 	}
 
@@ -2258,13 +2258,13 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @since 2.0.0
 	 */
 	public boolean isTlsRequiredButMissing() {
-		Server server = getServer();
+		BlockingServer server = getServer();
 		return server != null && server.isRequireTls() && !isControlChannelSecure();
 	}
 	
 	/** @return true when this server can do TLS (it has a key and certificate) */
 	public boolean isTlsAvailable() {
-		Server server = getServer();
+		BlockingServer server = getServer();
 		return server != null && server.isTlsAvailable();
 	}
 

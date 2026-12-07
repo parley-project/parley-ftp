@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import us.bringardner.parley.ftp.client.FtpClient;
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 
 /**
  * MFMT, MFCT and MFF (draft-somers-ftp-mfxx) on the server, and the client's setModificationTime,
@@ -41,14 +41,14 @@ public class TestMfxx {
 		File acl = new File(base, "acl.txt");
 		Files.write(acl.toPath(), (" admin , 0000 , ADMIN|SITE|READ|WRITE\n plain , 1234 , READ|WRITE\n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME, acl.getPath());
-		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
 		server = RawFtp.startServer(PORT, root);
 	}
 
 	@AfterAll
 	public static void stop() throws Exception {
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY);
 		server.stop();
 	}
 

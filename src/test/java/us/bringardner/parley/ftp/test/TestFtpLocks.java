@@ -31,7 +31,7 @@ import us.bringardner.parley.net.lock.NamedLock;
 import us.bringardner.parley.net.lock.Sharing;
 import us.bringardner.parley.net.lock.StoreClaim;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /**
@@ -49,7 +49,7 @@ public class TestFtpLocks {
 
 	@BeforeEach
 	public void setUp() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
 		sharingBefore = System.getProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE);
 		File scratch = new File(FtpTestSupport.scratchDir("FtpLocks"));

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.ftp.server.FtpServer.SymlinkPolicy;
 import us.bringardner.parley.ftp.test.TestTransferReliability.Session;
@@ -42,7 +42,7 @@ public class TestSymlinkPolicy {
 
 	@BeforeAll
 	public static void start() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
 		base = new File(FtpTestSupport.scratchDir("FtpSymlinkPolicy")).getAbsoluteFile();
 		deleteAll(base);

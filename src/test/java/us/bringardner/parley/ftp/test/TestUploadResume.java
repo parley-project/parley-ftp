@@ -21,7 +21,7 @@ import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.ftp.server.FtpServer.UploadMode;
 import us.bringardner.parley.ftp.test.TestTransferReliability.Session;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.net.server.Server;
+import us.bringardner.parley.net.server.BlockingServer;
 import us.bringardner.parley.logging.testing.ErrorsExpected;
 
 /**
@@ -60,7 +60,7 @@ public class TestUploadResume {
 
 	@BeforeAll
 	public static void startServers() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
 		atomicRoot = new File(FtpTestSupport.scratchDir("FtpUploadResumeAtomic")).getAbsoluteFile();
 		inPlaceRoot = new File(FtpTestSupport.scratchDir("FtpUploadResumeInPlace")).getAbsoluteFile();
