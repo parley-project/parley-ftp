@@ -15,7 +15,7 @@ import javax.net.ssl.SSLContext;
 
 import org.junit.jupiter.api.Test;
 
-import us.bringardner.parley.net.SocketConnection;
+import us.bringardner.parley.net.Connection;
 import us.bringardner.parley.ftp.server.FtpRequestProcessor;
 import us.bringardner.parley.ftp.server.commands.Feat;
 
@@ -59,7 +59,7 @@ public class TestMultiLineReplies {
 				return new ByteArrayInputStream(new byte[0]);
 			}
 		};
-		p.setConnection(new SocketConnection(fake, true));
+		p.setConnection(new Connection(fake, true));
 		return out;
 	}
 
