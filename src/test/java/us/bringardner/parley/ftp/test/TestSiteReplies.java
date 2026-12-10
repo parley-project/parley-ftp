@@ -49,7 +49,7 @@ public class TestSiteReplies {
 				" #name , credentials, permissions\n"
 				+ " admin , 0000 , ADMIN|SITE|READ|WRITE\n"
 				+ " plain , 1234 , READ\n").getBytes(StandardCharsets.UTF_8));
-		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME, acl.getPath());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE, acl.getPath());
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
 
 		FileSource fs = FileSourceFactory.getDefaultFactory().createFileSource(root.getAbsolutePath());
@@ -68,7 +68,7 @@ public class TestSiteReplies {
 
 	@AfterAll
 	public static void stopServer() throws Exception {
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY);
 		if (server != null) {
 			server.stop();

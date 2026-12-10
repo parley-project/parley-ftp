@@ -38,7 +38,7 @@ public class TestStreamlined {
 	@BeforeAll
 	public static void start() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		root = new File(FtpTestSupport.scratchDir("FtpStreamlined")).getAbsoluteFile();
 		root.mkdirs();
 		Files.write(new File(root, "text.txt").toPath(), "not an image".getBytes(StandardCharsets.US_ASCII));

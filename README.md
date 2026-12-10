@@ -54,7 +54,7 @@ Times are durations: a whole number with `ms`, `s`, `m`, `h` or `d` (`15s`, `10m
 | `parley.ftp.virtualHosts` | none | Virtual hosts for `HOST` (RFC 7151): `name=root;name=root` (see below). `addVirtualHost()` |
 | `parley.ftp.loginFailureDelay` | `1s` | Delay before replying to a failed PASS/ACCT. `setLoginFailureDelay()` |
 | `parley.ftp.isSoLinger`, `parley.ftp.soLinger` | off, 10 s | SO_LINGER for the control and data connections: the settings every server has (parley-core). A bare number is seconds. |
-| `parley.ftp.*` | | The server's own settings use its prefix: the key store (`keyStoreName`, `keyStorePassword`, `keyStoreType`), the limits of parley-core's `AbstractCoreServer` (`maxConnections`, `maxLoginAttempts`, ...) and the user registry (`authenticationProvider`, and its own settings, such as parley-net's `FileUserRegistry`'s `userFile`; see [Users and logins](#users-and-logins)). A server with implicit TLS uses `parley.ftps`. |
+| `parley.ftp.*` | | The server's own settings use its prefix: the key store (`keyStoreName`, `keyStorePassword`, `keyStoreType`), the limits of parley-core's `AbstractCoreServer` (`maxConnections`, `maxLoginAttempts`, ...) and the user registry (`authenticationProvider`, and its own settings, such as parley-net's `FileUserRegistry`'s `file`; see [Users and logins](#users-and-logins)). A server with implicit TLS uses `parley.ftps`. |
 
 ### Behaviour notes
 

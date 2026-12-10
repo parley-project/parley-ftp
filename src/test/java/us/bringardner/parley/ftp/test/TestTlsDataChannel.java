@@ -58,7 +58,7 @@ public class TestTlsDataChannel {
 		System.setProperty("parley.ftp.keyStoreType", "PKCS12");
 		System.setProperty("parley.ftp.algorithm", "SunX509");
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 
 		root = new File(FtpTestSupport.scratchDir("FtpTlsData")).getAbsoluteFile();
 		deleteAll(root);

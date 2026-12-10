@@ -43,7 +43,7 @@ public class TestSymlinkPolicy {
 	@BeforeAll
 	public static void start() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		base = new File(FtpTestSupport.scratchDir("FtpSymlinkPolicy")).getAbsoluteFile();
 		deleteAll(base);
 		root = new File(base, "root");

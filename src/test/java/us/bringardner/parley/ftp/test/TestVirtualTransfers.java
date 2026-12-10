@@ -55,7 +55,7 @@ public class TestVirtualTransfers {
 	@BeforeAll
 	public static void start() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		File root = new File(FtpTestSupport.scratchDir("TestVirtualTransfers")).getAbsoluteFile();
 		root.mkdirs();
 		content = new byte[SIZE];

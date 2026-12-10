@@ -104,7 +104,7 @@ public class TestPermissions {
 				root.mkdirs();
 			}
 
-			System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME, "FtpTestAcl.txt");
+			System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE, "FtpTestAcl.txt");
 			System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY	, FileUserRegistry.class.getCanonicalName());
 			
 			ftpServer = new FtpServer();

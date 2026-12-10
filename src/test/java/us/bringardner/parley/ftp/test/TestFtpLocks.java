@@ -50,7 +50,7 @@ public class TestFtpLocks {
 	@BeforeEach
 	public void setUp() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		sharingBefore = System.getProperty(FtpServer.FTP_PREFIX+"."+FtpServer.PROPERTY_SHARED_STORE);
 		File scratch = new File(FtpTestSupport.scratchDir("FtpLocks"));
 		scratch.mkdirs();

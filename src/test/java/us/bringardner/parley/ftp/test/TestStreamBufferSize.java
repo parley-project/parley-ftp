@@ -38,7 +38,7 @@ public class TestStreamBufferSize {
 	@BeforeAll
 	public static void startServer() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 
 		rootDir = new File(ROOT_PATH).getAbsoluteFile();
 		deleteAll(rootDir);

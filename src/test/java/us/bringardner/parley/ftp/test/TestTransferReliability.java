@@ -58,7 +58,7 @@ public class TestTransferReliability {
 	public static void startServer() throws Exception {
 		// Other test classes leave a file based ACL configured; this class uses the built in anonymous ACL.
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 
 		rootDir = new File(ROOT_PATH).getAbsoluteFile();
 		deleteAll(rootDir);

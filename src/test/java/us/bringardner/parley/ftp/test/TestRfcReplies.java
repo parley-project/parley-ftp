@@ -39,7 +39,7 @@ public class TestRfcReplies {
 				+ " writer , w , READ|WRITE\n"
 				+ " admin  , a , READ|WRITE|ADMIN\n"
 				+ " nobody , n , \n").getBytes(StandardCharsets.UTF_8));
-		System.setProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROP_FILE_NAME, acl.getPath());
+		System.setProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROPERTY_FILE, acl.getPath());
 		System.setProperty(FtpServer.FTP_PREFIX + "." + BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY,
 				FileUserRegistry.class.getCanonicalName());
 		server = RawFtp.startServer(PORT, root);
@@ -47,7 +47,7 @@ public class TestRfcReplies {
 
 	@AfterAll
 	public static void stopServer() throws Exception {
-		System.clearProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROPERTY_FILE);
 		System.clearProperty(FtpServer.FTP_PREFIX + "." + BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY);
 		if (server != null) {
 			server.stop();

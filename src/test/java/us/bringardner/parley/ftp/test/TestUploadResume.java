@@ -61,7 +61,7 @@ public class TestUploadResume {
 	@BeforeAll
 	public static void startServers() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		atomicRoot = new File(FtpTestSupport.scratchDir("FtpUploadResumeAtomic")).getAbsoluteFile();
 		inPlaceRoot = new File(FtpTestSupport.scratchDir("FtpUploadResumeInPlace")).getAbsoluteFile();
 		atomicRoot.mkdirs();

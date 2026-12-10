@@ -41,7 +41,7 @@ public class TestTransferThreads {
 
 	private static FtpServer startServer() throws Exception {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		File root = new File(FtpTestSupport.scratchDir("TestTransferThreads")).getAbsoluteFile();
 		root.mkdirs();
 		File big = new File(root, "big.bin");

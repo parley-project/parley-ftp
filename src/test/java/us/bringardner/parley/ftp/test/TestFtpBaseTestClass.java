@@ -277,11 +277,11 @@ public abstract class TestFtpBaseTestClass {
 
 			if( useFileBasedAcl) {
 				//  this is for testing the server will use a different one based on the properties. 
-				System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME, "FtpTestAcl.txt");
+				System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE, "FtpTestAcl.txt");
 				System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY	, FileUserRegistry.class.getCanonicalName());
 			} else {
 				// anonymous FTP is a registry like any other (no built-in users)
-				System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROP_FILE_NAME);
+				System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 				System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 			}
 			
