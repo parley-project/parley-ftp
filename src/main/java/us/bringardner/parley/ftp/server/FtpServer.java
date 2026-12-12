@@ -1022,4 +1022,17 @@ public class FtpServer extends BlockingServer {
 		return ret;
 	}
 
+	/** The line a client is given when the server refuses its connection: {@value}. */
+	public static final String DEFAULT_SERVER_BUSY_MESSAGE = "421 Too busy or too many failed logins from your address, try again later";
+
+	/**
+	 * The line for a refused connection (too many connections, or an address banned for failed logins):
+	 * the one set, else {@link #DEFAULT_SERVER_BUSY_MESSAGE}, a 421 reply (RFC 959).
+	 */
+	@Override
+	public String getServerBusyMessage() {
+		String ret = super.getServerBusyMessage();
+		return ret == null ? DEFAULT_SERVER_BUSY_MESSAGE : ret;
+	}
+
 }

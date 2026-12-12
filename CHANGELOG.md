@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Added (2026-12-12: the refusal line of a banned or busy connection)
+
+- **`421` is the line a refused connection is given** (`DEFAULT_SERVER_BUSY_MESSAGE`; `setServerBusyMessage` still overrides it). It is sent when the address is banned for too many failed logins (parley-net `loginBanFailures`, `loginBanWindow`, `loginBanTime`) and when `maxConnections` or `maxConnectionsPerClient` is reached, which used to close the connection without a word.
+
 ### Changed (2026-12-02: the DataStore and sharing come from parley-net)
 
 - **The root and the virtual hosts are made when the server prepares to start, inside its DataStore** (`parley.ftp.dataStore`, parley-net's
