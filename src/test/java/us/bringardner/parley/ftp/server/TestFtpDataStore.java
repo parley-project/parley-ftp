@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import us.bringardner.parley.files.FileSource;
+import us.bringardner.parley.ftp.test.TestFtpBaseTestClass;
 import us.bringardner.parley.net.lock.Sharing;
 
 /**
@@ -24,7 +26,8 @@ import us.bringardner.parley.net.lock.Sharing;
 public class TestFtpDataStore {
 
 	private static final String[] KEYS = { "parley.ftp.dataStore", "parley.ftp.root", "parley.ftp.virtualHosts",
-			"parley.ftps.root", "parley.ftp.sharedStore", "parley.ftp.serverId" };
+			"parley.ftps.root", "parley.ftp.sharedStore", "parley.ftp.serverId", "parley.ftps.keyStoreName",
+			"parley.ftps.keyStorePassword", "parley.ftps.keyStoreType" };
 
 	@TempDir
 	Path tempDir;
@@ -120,6 +123,12 @@ public class TestFtpDataStore {
 	public void testAnFtpsServerReadsTheFtpServersRootAndDataStore() throws IOException {
 		System.setProperty("parley.ftp.dataStore", tempDir.toString());
 		System.setProperty("parley.ftp.root", "shared");
+		// a secure server won't start without a key store; this test is about the root and data store, so any usable one will do
+		File keystore = tempDir.resolve("test.p12").toFile();
+		TestFtpBaseTestClass.makeTestKeystore(keystore);
+		System.setProperty("parley.ftps.keyStoreName", keystore.getPath());
+		System.setProperty("parley.ftps.keyStorePassword", TestFtpBaseTestClass.TEST_KEYSTORE_PASSWORD);
+		System.setProperty("parley.ftps.keyStoreType", "PKCS12");
 		Prepared s = new Prepared(true);
 		try {
 			assertNull(s.prepare());
