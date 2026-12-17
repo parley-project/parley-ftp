@@ -23,7 +23,7 @@
 package us.bringardner.parley.ftp.server.commands;
 
 import java.io.IOException;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 
 import us.bringardner.parley.ftp.server.FtpRequestProcessor;
 import us.bringardner.parley.ftp.server.FtpServer;
@@ -51,7 +51,7 @@ public class Spdt extends NoAuthReqBaseCommand {
 		int sp = line.indexOf(' ');
 		String id = sp < 0 ? null : line.substring(sp+1).trim();
 		FtpRequestProcessor.SinglePort wait = processor.requireFtpServer().takeSinglePort(id);
-		Socket sock = processor.getConnection().getSocket();
+		DataConnection sock = processor.openDataConnection();
 		if( wait == null ) {
 			processor.reply(REPLY_504_NOT_IMP_FOR_PARAM,"Unknown SPDT identifier");
 			processor.stop();

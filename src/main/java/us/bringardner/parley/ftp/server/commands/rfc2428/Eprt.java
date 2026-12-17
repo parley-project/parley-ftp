@@ -32,7 +32,7 @@ package us.bringardner.parley.ftp.server.commands.rfc2428;
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 import java.util.regex.Pattern;
 
 
@@ -219,12 +219,12 @@ public class Eprt extends LoginOnlyCommand implements FeatCommand {
 		// Close any previous passive/active data connection
 		processor.setPasvSocket(null);
 		try	{
-			InetAddress mine = processor.getConnection().getSocket().getLocalAddress();
+			InetAddress mine = processor.getServerAddress();
 			if( (mine instanceof Inet4Address) != ipv4 ) {
 				// Can't bind the control connection's address for a different protocol
 				mine = null;
 			}
-			Socket socket = processor.createSocket(addr, port, mine, processor.getConnectTimeout());
+			DataConnection socket = processor.createDataConnection(addr, port, mine, processor.getConnectTimeout());
 			processor.setDataSocket(socket);
 			processor.reply(REPLY_200_OK,"EPRT command successful");
 		}catch(IOException e){

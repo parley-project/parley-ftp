@@ -30,7 +30,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 import java.util.Locale;
 import java.util.TreeSet;
 
@@ -116,7 +116,7 @@ public class Thmb extends BaseCommand implements FeatCommand {
 			processor.reply(REPLY_550_ACTION_NOT_TAKEN,"Can't make a thumbnail of "+path);
 			return;
 		}
-		Socket sock = processor.getDataSocket();
+		DataConnection sock = processor.getDataSocket();
 		if( sock == null ) {
 			processor.reply(REPLY_425_CANT_OPEN_DATA_CON,"Can't open data socket");
 			return;

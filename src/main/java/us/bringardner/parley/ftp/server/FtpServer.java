@@ -41,9 +41,12 @@ import us.bringardner.parley.core.util.Durations;
 
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.FileSourceFactory;
-import us.bringardner.parley.net.IProcessor;
-import us.bringardner.parley.net.IProcessorFactory;
-import us.bringardner.parley.net.server.BlockingServer;
+import us.bringardner.parley.core.hub.Hub;
+import us.bringardner.parley.core.hub.HubListener;
+import us.bringardner.parley.core.hub.HubOwner;
+import us.bringardner.parley.core.hub.HubTlsProfile;
+import us.bringardner.parley.core.hub.Hubs;
+import us.bringardner.parley.net.server.ParleyServer;
 import us.bringardner.parley.net.server.ServerMain;
 
 
@@ -51,7 +54,7 @@ import us.bringardner.parley.net.server.ServerMain;
  * @author Tony Bringardner
  *
  */
-public class FtpServer extends BlockingServer {
+public class FtpServer extends ParleyServer {
 
 	/** The port a server made without one listens on (see {@link FTP#DEFAULT_FTP_PORT}). */
 	public static final int DEFAULT_FTP_PORT = FTP.DEFAULT_FTP_PORT;
@@ -453,15 +456,7 @@ public class FtpServer extends BlockingServer {
 		
 		setName("FtpServer");
 		
-		setProcessorFactory(new IProcessorFactory() {
-			public IProcessor getProcessor() {
-				FtpRequestProcessor ret = new FtpRequestProcessor();
-				ret.setActivityTimeOut(getDataTimeout());
-				return ret;
-			}			
-		});
-		
-		setConnectionFactory(newConnectionFactory());
+		setProcessorFactory((connection, session) -> new FtpHubProcessor(this, connection, session));
 
 		readRootFromSettings = systemSettings;
 	}
@@ -573,10 +568,108 @@ public class FtpServer extends BlockingServer {
 		return null;
 	}
 
+	private final java.util.Set<FtpHubProcessor> sessionProcessors = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	void sessionOpened(FtpHubProcessor p) {
+		sessionProcessors.add(p);
+	}
+
+	void sessionClosed(FtpHubProcessor p) {
+		sessionProcessors.remove(p);
+	}
+
 	@Override
 	public void stop() {
+		// the hub closes the connections as the server stops: the clients are told first
+		for(FtpHubProcessor p : sessionProcessors.toArray(new FtpHubProcessor[0])) {
+			p.sayServerIsStopping(p.connection());
+		}
 		super.stop();
 		releaseStores();
+		Hub h;
+		java.util.concurrent.ScheduledExecutorService t;
+		synchronized (dataHubLock) {
+			h = dataHub;
+			dataHub = null;
+			t = scheduler;
+			scheduler = null;
+		}
+		if( h != null ) {
+			h.close();
+		}
+		// the transfers end as their sessions and data connections close
+		long end = System.currentTimeMillis()+5000;
+		while( getTaskCount() > 0 && System.currentTimeMillis() < end ) {
+			try {
+				Thread.sleep(2);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				break;
+			}
+		}
+		if( t != null ) {
+			t.shutdownNow();
+		}
+	}
+
+	private final java.util.concurrent.atomic.AtomicInteger tasks = new java.util.concurrent.atomic.AtomicInteger();
+
+	void taskStarted() {
+		tasks.incrementAndGet();
+	}
+
+	void taskEnded() {
+		tasks.decrementAndGet();
+	}
+
+	/** @return how many transfers are running now, over every session */
+	public int getTaskCount() {
+		return tasks.get();
+	}
+
+	private final Object dataHubLock = new Object();
+	private Hub dataHub;
+	private java.util.concurrent.ScheduledExecutorService scheduler;
+
+	/**
+	 * The hub of this server's data connections (passive listeners and active connections), apart from the one of its control
+	 * connections: a data connection is not a client connecting, so it doesn't count against the server's limits on
+	 * connections or banned addresses. Its TLS is the server's. Made when first needed, closed when the server stops.
+	 */
+	public Hub getDataHub() {
+		synchronized (dataHubLock) {
+			Hub h = dataHub;
+			if( h == null ) {
+				h = Hubs.create(new HubOwner() {
+					@Override
+					public HubTlsProfile getTlsProfile(HubListener listener) {
+						return FtpServer.this.getTlsProfile(null);
+					}
+				});
+				dataHub = h;
+			}
+			return h;
+		}
+	}
+
+	/**
+	 * Runs a task of a transfer (its idle watchdog) every period.
+	 * @throws IllegalStateException if the server is stopping
+	 */
+	public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(Runnable task, long initialDelay, long period, java.util.concurrent.TimeUnit unit) {
+		synchronized (dataHubLock) {
+			if( isStopping() ) {
+				throw new IllegalStateException("The server is stopping");
+			}
+			if( scheduler == null ) {
+				scheduler = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+					Thread t = new Thread(r, getName()+"-scheduler");
+					t.setDaemon(true);
+					return t;
+				});
+			}
+			return scheduler.scheduleAtFixedRate(task, initialDelay, period, unit);
+		}
 	}
 
 	private volatile String externalAddress;

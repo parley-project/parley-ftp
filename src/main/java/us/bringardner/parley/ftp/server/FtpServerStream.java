@@ -33,7 +33,6 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.util.concurrent.ScheduledFuture;
@@ -84,7 +83,7 @@ public class FtpServerStream extends BaseThread {
 	final FtpRequestProcessor processor;
 	private final InputStream input;
 	private final OutputStream output;
-	private final Socket socket;
+	private final DataConnection socket;
 	/** true = data flows from the socket to local storage (STOR/APPE) */
 	private final boolean upload;
 	private final int timeout;
@@ -105,7 +104,7 @@ public class FtpServerStream extends BaseThread {
 	 * Only one (in or out) comes from the socket.
 	 * The socket is here so we can close it on an abort.
 	 */
-	public FtpServerStream(FtpRequestProcessor processor, InputStream in , OutputStream out,Socket sock) {
+	public FtpServerStream(FtpRequestProcessor processor, InputStream in , OutputStream out,DataConnection sock) {
 		this(processor, in, out, sock, false, null);
 	}
 
@@ -117,7 +116,7 @@ public class FtpServerStream extends BaseThread {
 	 * @param upload true if data flows from the socket to local storage
 	 * @param handler optional callback invoked after the copy (may be null)
 	 */
-	public FtpServerStream(FtpRequestProcessor processor, InputStream in , OutputStream out,Socket sock, boolean upload, CompletionHandler handler) {
+	public FtpServerStream(FtpRequestProcessor processor, InputStream in , OutputStream out,DataConnection sock, boolean upload, CompletionHandler handler) {
 		this.processor = processor;
 		this.input = in;
 		this.output = out;
@@ -192,7 +191,7 @@ public class FtpServerStream extends BaseThread {
 	public void stop() {
 		super.stop();
 		if( !finished ) {
-			IoUtils.closeQuietly(socket);
+			socket.abort();
 		}
 	}
 
@@ -215,17 +214,20 @@ public class FtpServerStream extends BaseThread {
 
 	@Override
 	public void run() {
+		FtpServer server = processor.getServer();
+		server.taskStarted();
+		try {
+			transfer();
+		} finally {
+			server.taskEnded();
+		}
+	}
+
+	private void transfer() {
 		started = running = true;
 		byte [] buffer = new byte[processor.getBufferSize()];
 		boolean done = false;
 		lastProgress = System.currentTimeMillis();
-
-		try {
-			// Blocking reads with a real timeout (previously 100ms + ignore, which never timed out)
-			socket.setSoTimeout(timeout);
-		} catch (SocketException e) {
-			processor.logDebug("Can't set socket timeout", e);
-		}
 
 		// The idle watchdog runs on the server's scheduler (BJL-60; it used to be a static
 		// executor whose thread was never shut down)
@@ -245,22 +247,19 @@ public class FtpServerStream extends BaseThread {
 		}
 
 		try {
-			if( socket instanceof javax.net.ssl.SSLSocket ) {
+			if( socket.isTlsRequired() ) {
 				/*
 				 * RFC 4217: a protected data connection is TLS even when nothing is sent. The
 				 * handshake used to happen on the first write, so an empty file closed the
 				 * connection with no TLS at all and the client saw a broken handshake.
 				 * Here, after the 150 reply, when the client starts its side (BJL-28).
 				 */
-				((javax.net.ssl.SSLSocket) socket).startHandshake();
+				socket.handshake();
 			}
 			while(!stopping && !done) {
 				int got;
 				try {
 					got = input.read(buffer);
-				} catch (SocketTimeoutException e) {
-					timedOut = true;
-					throw e;
 				} catch (IOException e) {
 					localError = !upload;
 					throw e;
@@ -268,6 +267,10 @@ public class FtpServerStream extends BaseThread {
 				if( got < 0 ) {
 					done = true;
 				} else if( got > 0 ) {
+					if( !upload && !socket.drain(1024*1024, timeout) ) {
+						timedOut = socket.getInetAddress() != null && !socket.isClosed();
+						throw new IOException("The client is not receiving the data");
+					}
 					try {
 						output.write(buffer, 0, got);
 					} catch (IOException e) {
@@ -286,6 +289,12 @@ public class FtpServerStream extends BaseThread {
 				} catch (IOException e) {
 					localError = upload;
 					throw e;
+				}
+				if( !upload && !socket.drain(0, timeout) ) {
+					// the client must have received it all before the transfer is complete
+					timedOut = !socket.isClosed();
+					done = false;
+					throw new IOException("The client did not receive all of the data");
 				}
 			}
 		} catch (IOException e) {
@@ -310,13 +319,6 @@ public class FtpServerStream extends BaseThread {
 	 */
 	private void finish(boolean success) {
 		try {
-			if( success ) {
-				try {
-					processor.setLinger(socket);
-				} catch (Exception e) {
-					processor.logDebug("Can't set linger", e);
-				}
-			}
 			// Close the local side first and check for errors (e.g. disk full on close)
 			Closeable local = upload ? output : input;
 			Closeable remote = upload ? input : output;
@@ -344,7 +346,12 @@ public class FtpServerStream extends BaseThread {
 				FtpRequestProcessor.shutdownTlsOutput(socket);
 			}
 			IoUtils.closeQuietly(remote);
-			IoUtils.closeQuietly(socket);
+			if( success ) {
+				// what was written goes out first, then the client sees the end of the data
+				socket.close();
+			} else {
+				socket.abort();
+			}
 
 			String commitError = null;
 			if( completionHandler != null ) {
@@ -415,9 +422,7 @@ public class FtpServerStream extends BaseThread {
 	}
 
 	private boolean isControlConnectionOpen() {
-		us.bringardner.parley.net.IConnection con = processor.getConnection();
-		java.net.Socket control = con == null ? null : con.getSocket();
-		return control != null && !control.isClosed();
+		return processor.getHubConnection().isOpen();
 	}
 
 }

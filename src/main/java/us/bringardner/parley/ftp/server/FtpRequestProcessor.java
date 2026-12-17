@@ -57,13 +57,12 @@ import us.bringardner.parley.iam.credential.PasswordCredential;
 import us.bringardner.parley.io.IoUtils;
 import us.bringardner.parley.net.server.AbstractCommandProcessor;
 import us.bringardner.parley.net.server.IRequestContext;
-import us.bringardner.parley.net.server.BlockingServer;
 
 /**
  * @author Tony Bringardner
  *
  */
-public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP {
+public class FtpRequestProcessor extends HubCommandProcessor implements FTP {
 
 	private static final long serialVersionUID = 1L;
 
@@ -78,6 +77,16 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		/** A lock, not synchronized: start() sends a reply, which can block (BJL-52). */
 		private final java.util.concurrent.locks.ReentrantLock controlLock = new java.util.concurrent.locks.ReentrantLock();
 		private FtpServerStream stream = new FtpServerStream();
+
+		/** The session is over: the transfer that is running, if any, stops */
+		void stopCurrent() {
+			controlLock.lock();
+			try {
+				stream.stop();
+			} finally {
+				controlLock.unlock();
+			}
+		}
 
 		// Abort the transfer (ABOR)
 		public void abort() throws IOException {
@@ -150,7 +159,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 					 * of thread as the session (virtualThreads), stopped when the session ends
 					 * or the server stops.
 					 */
-					getServer().startTask(FtpRequestProcessor.this, next);
+					next.start();
 				} catch (IllegalStateException e) {
 					// The session is ending or the server is stopping
 					next.discard();
@@ -193,7 +202,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	private FileSource tmp;
 	private transient PassiveSocket pasvSocket; 	
 	private volatile boolean passive = false;
-	private transient Socket dataSocket;
+	private transient DataConnection dataSocket;
 
 	//  Time out if inactive
 	private volatile int activityTimeOut = 10 * (60*1000);
@@ -202,7 +211,6 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	private volatile int pbsz=-1;
 	/** Data channel protection level set by PROT, null until PROT is sent (see isDataChannelSecure) */
 	private String protLevel = null;
-	private volatile int linger = -2;
 	public transient StreamController transferInProcess = new StreamController();
 
 
@@ -681,8 +689,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 	/** @return the FtpServer this session belongs to, null if it was started by some other kind of server */
 	public FtpServer ftpServer() {
-		BlockingServer server = getServer();
-		return server instanceof FtpServer ? (FtpServer) server : null;
+		return getServer();
 	}
 
 	/** @return the FtpServer this session belongs to @throws IllegalStateException if some other kind of server started it */
@@ -876,8 +883,8 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		return ret;
 	}
 
-	public Socket getDataSocket() {
-		Socket ret = null;
+	public DataConnection getDataSocket() {
+		DataConnection ret = null;
 
 		SinglePort sp = singlePort;
 		if( sp != null ) {
@@ -903,7 +910,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		}
 
 		if( pasvSocket != null ){
-			ret = pasvSocket.getDataSocket();
+			ret = pasvSocket.getDataConnection();
 		} else {
 			ret = dataSocket;
 		}
@@ -915,14 +922,9 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 			ret = null;
 		}
 
-		if( ret != null ){
-			try {
-
-				logDebug("Setting tmout for data Socket tmOut = "+activityTimeOut);
-				ret.setSoTimeout(activityTimeOut);
-			} catch (SocketException e) {
-				e.printStackTrace();
-			}
+		if( ret != null && isDataChannelSecure() ) {
+			// the TLS handshake comes when the transfer starts, after the 150 reply (see DataConnection)
+			ret.requireTls(getHubConnection());
 		}
 		return ret;
 	}
@@ -933,7 +935,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * 
 	 * @param dataSocket
 	 */
-	public void setDataSocket(Socket dataSocket) {	
+	public void setDataSocket(DataConnection dataSocket) {	
 		resetDataConnection();
 		this.dataSocket = dataSocket;
 	}
@@ -1176,11 +1178,8 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 */
 	@Override
 	protected void sessionEnded() {
-		try {
-			getConnection().close();
-		} catch (IOException | RuntimeException e) {
-			logDebug("Closing the control connection: " + e);
-		}
+		getHubConnection().closeAfterFlush();
+		transferInProcess.stopCurrent();
 		resetDataConnection();
 		if( sessionDomain != null ) {
 			us.bringardner.parley.net.lock.StoreLocks.get().release(sessionDomain);
@@ -1225,18 +1224,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 */
 	public java.util.List<String> getTlsServerNames() {
 		java.util.List<String> ret = new java.util.ArrayList<String>();
-		us.bringardner.parley.net.IConnection con = getConnection();
-		Socket sock = con == null ? null : con.getSocket();
-		if( sock instanceof SSLSocket ) {
-			javax.net.ssl.SSLSession session = ((SSLSocket) sock).getSession();
-			if( session instanceof javax.net.ssl.ExtendedSSLSession ) {
-				for(javax.net.ssl.SNIServerName n : ((javax.net.ssl.ExtendedSSLSession) session).getRequestedServerNames()) {
-					if( n instanceof javax.net.ssl.SNIHostName ) {
-						ret.add(((javax.net.ssl.SNIHostName) n).getAsciiName().toLowerCase(java.util.Locale.ROOT));
-					}
-				}
-			}
-		}
+		// the hub does not give the names the client asked for in TLS (SNI), so a HOST is not checked against them
 		return ret;
 	}
 
@@ -1245,9 +1233,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @since 1.1.0
 	 */
 	public boolean isServerAddress(InetAddress addr) {
-		us.bringardner.parley.net.IConnection con = getConnection();
-		Socket sock = con == null ? null : con.getSocket();
-		return sock != null && isSameHost(addr, sock.getLocalAddress());
+		return isSameHost(addr, getServerAddress());
 	}
 
 	/** @return true if an active mode (PORT/EPRT) data connection is open and not yet used */
@@ -1322,7 +1308,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 */
 	public static final class SinglePort {
 		public final String id;
-		final java.util.concurrent.CompletableFuture<Socket> socket = new java.util.concurrent.CompletableFuture<Socket>();
+		final java.util.concurrent.CompletableFuture<DataConnection> socket = new java.util.concurrent.CompletableFuture<DataConnection>();
 		private final FtpRequestProcessor owner;
 
 		SinglePort(String id, FtpRequestProcessor owner) {
@@ -1339,7 +1325,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		}
 
 		/** The SPDT session's socket arrives: false if this session no longer wants it */
-		public boolean deliver(Socket s) {
+		public boolean deliver(DataConnection s) {
 			return socket.complete(s);
 		}
 
@@ -1351,9 +1337,9 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		/** No longer wanted: an SPDT connection that came is closed, one that comes later is refused */
 		public void cancel() {
 			if( !socket.complete(null) ) {
-				Socket s = socket.join();
+				DataConnection s = socket.join();
 				if( s != null ) {
-					IoUtils.closeQuietly(s);
+					s.abort();
 				}
 			}
 		}
@@ -1422,7 +1408,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @return what data sent on this data connection is written to: deflated in MODE Z
 	 * @since 1.1.0
 	 */
-	public OutputStream dataOutput(Socket sock) throws IOException {
+	public OutputStream dataOutput(DataConnection sock) throws IOException {
 		OutputStream out = sock.getOutputStream();
 		return modeZ ? new ZOutputStream(out, deflateLevel) : out;
 	}
@@ -1431,7 +1417,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @return what data received on this data connection is read from: inflated in MODE Z
 	 * @since 1.1.0
 	 */
-	public InputStream dataInput(Socket sock) throws IOException {
+	public InputStream dataInput(DataConnection sock) throws IOException {
 		InputStream in = sock.getInputStream();
 		return modeZ ? new ZInputStream(in) : in;
 	}
@@ -1475,7 +1461,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		}
 
 		if(dataSocket != null ) {
-			IoUtils.closeQuietly(dataSocket);
+			dataSocket.close();
 			dataSocket = null;
 		}
 
@@ -1511,7 +1497,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 
 
-	public void transferStream(InputStream in, OutputStream out, Socket sock) throws IOException{
+	public void transferStream(InputStream in, OutputStream out, DataConnection sock) throws IOException{
 		transferStream(in, out, sock, false, null);
 	}
 
@@ -1523,7 +1509,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @param upload true if data flows from the socket to local storage (STOR/APPE)
 	 * @param handler optional callback run after the copy completes (may be null)
 	 */
-	public void transferStream(InputStream in, OutputStream out, Socket sock, boolean upload, FtpServerStream.CompletionHandler handler) throws IOException{
+	public void transferStream(InputStream in, OutputStream out, DataConnection sock, boolean upload, FtpServerStream.CompletionHandler handler) throws IOException{
 		transferStream(in, out, sock, upload, handler, null);
 	}
 
@@ -1531,24 +1517,14 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @param openMessage the text of the 150 reply, or null for the usual one
 	 * @since 1.1.0
 	 */
-	public void transferStream(InputStream in, OutputStream out, Socket sock, boolean upload, FtpServerStream.CompletionHandler handler, String openMessage) throws IOException{
+	public void transferStream(InputStream in, OutputStream out, DataConnection sock, boolean upload, FtpServerStream.CompletionHandler handler, String openMessage) throws IOException{
 		FtpServerStream s = new FtpServerStream(this, in, out, sock, upload, handler);
+		s.setVirtual(getVirtual());
 		if( openMessage == null ) {
 			transferInProcess.start(s);
 		} else {
 			transferInProcess.start(s, openMessage);
 		}
-	}
-
-	void setLinger(Socket sock) throws SocketException {
-		int linger = getLinger();
-		if( linger > 0 ) {
-			logDebug("Set linger = "+linger);
-			sock.setSoLinger(true, linger);
-			sock.setSoTimeout((linger*1000)+1000);
-		}
-
-
 	}
 
 	public void deliverStream(FileSource local, String ftpFileName) throws IOException{
@@ -1612,7 +1588,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 		boolean started = false;
 		try {
-			Socket sock = getDataSocket();
+			DataConnection sock = getDataSocket();
 
 			if( sock == null ){
 				reply(REPLY_425_CANT_OPEN_DATA_CON,"Can't open data socket");
@@ -1644,14 +1620,8 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * been received" on every listing and download (BJL-2). Does nothing for plain sockets.
 	 * @param socket a data connection
 	 */
-	public static void shutdownTlsOutput(Socket socket) {
-		if( socket instanceof javax.net.ssl.SSLSocket && !socket.isClosed() && !socket.isOutputShutdown() ) {
-			try {
-				socket.shutdownOutput();
-			} catch (IOException | UnsupportedOperationException e) {
-				// the close that follows ends the connection anyway
-			}
-		}
+	public static void shutdownTlsOutput(DataConnection socket) {
+		// the hub ends a TLS connection with close_notify only, when it closes it after what was written
 	}
 
 	/**
@@ -1676,26 +1646,9 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		return total;
 	}
 
-	/**
-	 * @return SO_LINGER (seconds) for this session's data connections, -1 for off: the server's
-	 * soLinger and isSoLinger settings (parley-core) unless {@link #setLinger(int)} set one. SO_LINGER is off by default: with it on,
-	 * close() blocks the transfer thread until the peer acknowledges all data, up to the linger time.
-	 * A normal close still delivers all queued data in the background.
-	 */
-	public int getLinger() {
-		if( this.linger  ==  -2) {
-			FtpServer server = ftpServer();
-			return server != null && server.isSoLinger() ? server.getLingerTime() : -1;
-		}
-		return this.linger;
-	}
-
-	public void setLinger(int linger) {
-		this.linger = linger;
-	}
 
 	public void receiveStream(OutputStream out ) throws IOException{
-		Socket sock = getDataSocket();
+		DataConnection sock = getDataSocket();
 
 		if( sock == null ){
 			IoUtils.closeQuietly(out);
@@ -1772,7 +1725,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 
 	/** @return true if the transfer was started (it lets go of the lock when it ends) */
 	private boolean receiveFileLocked(final FileSource target, boolean append, final boolean inPlace, String openMessage, final FtpServerStream.CompletionHandler after, final FtpFileLock lock) throws IOException {
-		Socket sock = getDataSocket();
+		DataConnection sock = getDataSocket();
 		if( sock == null ){
 			reply(REPLY_425_CANT_OPEN_DATA_CON,"Can't open data socket");
 			return false;
@@ -2032,7 +1985,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	}
 
 	private boolean receiveFileAtLocked(final FileSource target, final long position, final long maxLength, final FtpFileLock lock) throws IOException {
-		Socket sock = getDataSocket();
+		DataConnection sock = getDataSocket();
 		if( sock == null ){
 			reply(REPLY_425_CANT_OPEN_DATA_CON,"Can't open data socket");
 			return false;
@@ -2150,12 +2103,6 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		}
 	}
 
-	/**
-	 * @return a new ServerSocketFactory
-	 */
-	public ServerSocketFactory getServerSocketFactory() {
-		return getServer().getServerSocketFactory(isDataChannelSecure());
-	}
 
 	/**
 	 * RFC 4217 data channel protection:
@@ -2186,50 +2133,12 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * that sends none should wait that long before its next command). Then the connection is clear.
 	 */
 	private void endControlTls() {
-		us.bringardner.parley.net.IConnection con = getConnection();
-		Socket s = con == null ? null : con.getSocket();
-		if( s instanceof SSLSocket && channelSecure ) {
-			SSLSocket ssl = (SSLSocket) s;
-			try {
-				ssl.shutdownOutput();
-			} catch (IOException | UnsupportedOperationException e) {
-				logDebug("Can't send close_notify", e);
-			}
-			int timeout = 0;
-			try {
-				timeout = ssl.getSoTimeout();
-				ssl.setSoTimeout(2000);
-				InputStream in = ssl.getInputStream();
-				while( in.read() >= 0 ) {
-					// nothing should come but the close_notify
-				}
-			} catch (IOException e) {
-				logDebug("No close_notify from the client", e);
-			}
-			try {
-				// no timeout while TLS is closed: with one, closing reads what comes next (the client's
-				// next command, in clear text) looking for the close_notify, and throws it away
-				ssl.setSoTimeout(0);
-			} catch (IOException e) {
-				// the socket is closed
-			}
-			try {
-				makeChannelSecure(null);
-			} catch (Exception ex) {
-				logError("Can't end TLS on the control connection", ex);
-			}
-			try {
-				getConnection().getSocket().setSoTimeout(timeout);
-			} catch (IOException e) {
-				// the socket is closed
-			}
-			return;
-		}
 		try {
-			makeChannelSecure(null);
-		} catch (Exception ex) {
+			stopControlTls();
+		} catch (IOException | RuntimeException ex) {
 			logError("Can't end TLS on the control connection", ex);
 		}
+		channelSecure = false;
 	}
 
 	/**
@@ -2258,13 +2167,13 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @since 2.0.0
 	 */
 	public boolean isTlsRequiredButMissing() {
-		BlockingServer server = getServer();
+		FtpServer server = getServer();
 		return server != null && server.isRequireTls() && !isControlChannelSecure();
 	}
 	
 	/** @return true when this server can do TLS (it has a key and certificate) */
 	public boolean isTlsAvailable() {
-		BlockingServer server = getServer();
+		FtpServer server = getServer();
 		return server != null && server.isTlsAvailable();
 	}
 
@@ -2280,7 +2189,11 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	}
 
 	public void makeChannelSecure(String sslOrTsl) throws IOException {
-		getConnection().negotiateSecureSocket(sslOrTsl);
+		if( sslOrTsl != null ) {
+			startControlTls();
+		} else if( getHubConnection().isSecure() ) {
+			stopControlTls();
+		}
 
 		if( sslOrTsl == null ) {
 			this.channelSecure = false;
@@ -2305,32 +2218,25 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	 * @param mine local address to bind (the control connection's local address), may be null
 	 * @param timeout connect timeout in milliseconds
 	 */
-	public Socket createSocket(InetAddress addr, int port, InetAddress mine, int timeout) throws IOException{
-
-		SocketFactory factory = getSocketFactory(); 
-		// Create unconnected so we can apply a connect timeout.
-		// (Previously the timeout was passed as the LOCAL PORT argument of
-		// createSocket(addr, port, localAddr, localPort), which tried to bind port 10.)
-		Socket ret = factory.createSocket();
+	public DataConnection createDataConnection(InetAddress addr, int port, InetAddress mine, int timeout) throws IOException{
+		DataReceiver receiver = new DataReceiver(this, false);
+		us.bringardner.parley.core.hub.HubConnectSettings settings = new us.bringardner.parley.core.hub.HubConnectSettings(addr.getHostAddress(), port)
+				.factory(c -> receiver)
+				.connectTimeout(timeout);
+		if( mine != null ) {
+			settings.local(mine.getHostAddress(), 0);
+		}
+		us.bringardner.parley.core.hub.HubConnection c = requireFtpServer().getDataHub().connect(settings);
 		try {
-			if (ret instanceof SSLSocket	) {
-				SSLSocket ssl = (SSLSocket) ret;
-				//In FTP a socket connecting to a remote system is still a server for SSL/TLS
-				ssl.setUseClientMode(false);
-				String[] forced = us.bringardner.parley.core.SecureBaseObject.getForcedTlsProtocols();
-				if( forced != null ) {
-					ssl.setEnabledProtocols(forced);
-				}
-			}
-			if( mine != null ) {
-				ret.bind(new InetSocketAddress(mine, 0));
-			}
-			ret.connect(new InetSocketAddress(addr,port), timeout);
-			ret.setSoTimeout(getActivityTimeOut());
+			DataConnection ret = receiver.future().get(timeout > 0 ? timeout : FtpServer.DEFAULT_CONNECT_TIMEOUT, java.util.concurrent.TimeUnit.MILLISECONDS);
 			return ret;
-		} catch (IOException e) {
-			IoUtils.closeQuietly(ret);
-			throw e;
+		} catch (InterruptedException e) {
+			c.close();
+			Thread.currentThread().interrupt();
+			throw new IOException("Interrupted connecting to "+addr.getHostAddress()+":"+port, e);
+		} catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+			c.close();
+			throw new IOException("Can't connect to "+addr.getHostAddress()+":"+port+": "+e.getMessage(), e);
 		}
 	}
 
@@ -2343,7 +2249,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		if( requireFtpServer().isAllowForeignDataAddress() ) {
 			return null;
 		}
-		InetAddress peer = getConnection().getSocket().getInetAddress();
+		InetAddress peer = getClientAddress();
 		if( !isSameHost(addr, peer) ) {
 			return "Data connection address must match the client address";
 		}
@@ -2360,7 +2266,7 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		if( requireFtpServer().isAllowForeignDataAddress() ) {
 			return true;
 		}
-		return isSameHost(addr, getConnection().getSocket().getInetAddress());
+		return isSameHost(addr, getClientAddress());
 	}
 
 	static boolean isSameHost(InetAddress a, InetAddress b) {
@@ -2393,15 +2299,6 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 	}
 
 
-	/**
-	 * @return the SocketFactory as configured for this Object.
-	 */
-	public SocketFactory getSocketFactory() {
-
-		SocketFactory ret = getServer().getSocketFactory(isDataChannelSecure());
-
-		return ret;
-	}
 
 	public int getPbsz() {
 		return pbsz;
@@ -2435,18 +2332,6 @@ public class FtpRequestProcessor extends AbstractCommandProcessor implements FTP
 		}
 	}
 
-	/**
-	 * @return when the client last sent or was sent something on the control connection
-	 * (ms since the epoch), 0 if not connected. This used to be a field that was never
-	 * updated, so it was always 0.
-	 */
-	public long getLastActivity() {
-		us.bringardner.parley.net.IConnection con = getConnection();
-		if( con == null ) {
-			return 0;
-		}
-		return Math.max(con.getLastReadTime(), con.getLastWriteTime());
-	}
 
 
 	/* (non-Javadoc)

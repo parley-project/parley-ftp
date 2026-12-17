@@ -51,6 +51,14 @@ public class TestSecurity {
 		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 
+		// the server reads its TLS settings when it starts
+		File keystore = new File(TestFtpBaseTestClass.TEST_KEYSTORE);
+		TestFtpBaseTestClass.makeTestKeystore(keystore);
+		System.setProperty("parley.ftp.keyStoreName", keystore.getPath());
+		System.setProperty("parley.ftp.keyStorePassword", "peekab00");
+		System.setProperty("parley.ftp.keyStoreType", "PKCS12");
+		System.setProperty("parley.ftp.algorithm", "SunX509");
+
 		base = new File(BASE).getAbsoluteFile();
 		deleteAll(base);
 		root = new File(base, "root");

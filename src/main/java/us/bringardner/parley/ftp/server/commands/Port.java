@@ -31,7 +31,7 @@ package us.bringardner.parley.ftp.server.commands;
 
 import java.io.IOException;
 import java.net.InetAddress;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 
 import us.bringardner.parley.net.server.IRequestContext;
 import us.bringardner.parley.ftp.server.FtpRequestProcessor;
@@ -119,8 +119,8 @@ public class Port extends LoginOnlyCommand {
 		// Close any previous passive/active data connection
 		processor.setPasvSocket(null);
 		try	{
-			InetAddress mine = processor.getConnection().getSocket().getLocalAddress();
-			Socket socket = processor.createSocket(addr, port, mine, processor.getConnectTimeout());
+			InetAddress mine = processor.getServerAddress();
+			DataConnection socket = processor.createDataConnection(addr, port, mine, processor.getConnectTimeout());
 			processor.setDataSocket(socket);
 			processor.reply(REPLY_200_OK,"PORT command successful");
 		}catch(IOException e){

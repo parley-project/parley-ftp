@@ -30,7 +30,7 @@
 package us.bringardner.parley.ftp.server.commands;
 
 import java.io.IOException;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -192,7 +192,7 @@ public class List  extends BaseCommand {
 		}
 		
 		
-		Socket sock = processor.getDataSocket();
+		DataConnection sock = processor.getDataSocket();
 		if( sock == null ) {
 			processor.reply(REPLY_425_CANT_OPEN_DATA_CON,"Can't get a data socket");
 		} else {

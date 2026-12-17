@@ -147,7 +147,7 @@ RFC 2428            FTP Extensions for IPv6 and NATs      September 1998
     			processor.reply(REPLY_200_OK,"EPSV ALL command successful");
     			return;
     		}
-    		boolean ipv6 = processor.getConnection().getSocket().getLocalAddress() instanceof java.net.Inet6Address;
+    		boolean ipv6 = processor.getServerAddress() instanceof java.net.Inet6Address;
     		String supported = ipv6 ? "2" : "1";
     		if( !arg.equals(supported)) {
     			processor.reply(REPLY_522_NETWORK_PROTOCOL_NOT_SUPPORTED,"Network protocol not supported, use ("+supported+")");

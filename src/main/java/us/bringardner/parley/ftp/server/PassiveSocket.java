@@ -28,25 +28,23 @@ package us.bringardner.parley.ftp.server;
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
-import java.net.SocketException;
-import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
-import javax.net.ServerSocketFactory;
-import us.bringardner.parley.io.IoUtils;
+import us.bringardner.parley.core.hub.HubListener;
+import us.bringardner.parley.core.hub.HubListenerSettings;
 
 /**
  * The server side of a passive (PASV / EPSV) data connection.
  * <p>
- * {@link #open(FtpRequestProcessor)} binds the listening socket <b>before</b> the 227/229
+ * {@link #open(FtpRequestProcessor)} opens a listener of the server's data hub <b>before</b> the 227/229
  * reply is sent, so the advertised port is always valid and there is no startup wait.
- * The connection is accepted lazily, on the control thread, the first time the data socket
- * is needed (the client's connect completes in the listen backlog in the meantime). 
- * A passive socket is used for exactly one data connection: the listening socket is closed
- * as soon as a connection is accepted, when the accept times out, or when
- * {@link #abor()} is called (a new PASV/PORT, ABOR or end of session).
+ * The client's connection is taken, on the control thread, the first time the data connection
+ * is needed (what it sends meanwhile is kept by the hub). A passive socket is used for exactly one
+ * data connection: the listener is closed as soon as a connection is taken, when the wait times out,
+ * or when {@link #abor()} is called (a new PASV/PORT, ABOR or end of session).
  */
 public  class PassiveSocket {
 
@@ -59,27 +57,25 @@ public  class PassiveSocket {
 	private final FtpRequestProcessor processor;
 	private final InetAddress advertisedAddress;
 	private final int port;
-	private ServerSocket serverSocket;
+	private final HubListener listener;
+	private final DataReceiver receiver;
 	/**
-	 * Guards serverSocket, dataSocket and closed. A lock, not synchronized: getDataSocket() waits
-	 * in accept(), and on Java 21-23 a virtual thread blocked inside a monitor pins its carrier
-	 * thread (BJL-52).
+	 * Guards dataConnection and closed. A lock, not synchronized: getDataConnection() waits for the client, and on
+	 * Java 21-23 a virtual thread blocked inside a monitor pins its carrier thread (BJL-52).
 	 */
 	private final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
-	private Socket dataSocket;
+	private DataConnection dataConnection;
 	private boolean closed = false;
 
 	/**
-	 * Bind a listening socket on a free port in the server's passive port range.
+	 * Listen on a free port in the server's passive port range.
 	 *
 	 * @param processor the control connection that owns this data connection
-	 * @return a bound PassiveSocket
-	 * @throws IOException if no port in the range could be bound
+	 * @return a listening PassiveSocket
+	 * @throws IOException if no port in the range could be opened
 	 */
 	public static PassiveSocket open(FtpRequestProcessor processor) throws IOException {
-		InetAddress local = processor.getConnection().getSocket().getLocalAddress();
-		ServerSocketFactory factory = processor.getServerSocketFactory();
-
+		InetAddress local = processor.getServerAddress();
 		PassivePorts ports = processor.ftpServer() != null
 				? processor.ftpServer().getPassivePorts() : OTHER_SERVERS;
 		int min = ports.getMin();
@@ -88,16 +84,17 @@ public  class PassiveSocket {
 		IOException last = null;
 		for(int i = 0; i < attempts; i++) {
 			int port = ports.next();
-			ServerSocket svr = null;
+			DataReceiver receiver = new DataReceiver(processor, true);
 			try {
-				svr = factory.createServerSocket(port, 1, local);
-				return new PassiveSocket(processor, svr, advertisedAddress(processor, local));
+				HubListener l = processor.ftpServer().getDataHub().listen(new HubListenerSettings(port)
+						.name("ftp-data")
+						.bindAddress(local == null ? null : local.getHostAddress())
+						.backlog(1)
+						.factory(c -> receiver));
+				return new PassiveSocket(processor, l, receiver, advertisedAddress(processor, local));
 			} catch (IOException e) {
 				// Port in use (or not permitted), try the next one.
 				last = e;
-				if( svr != null ) {
-					IoUtils.closeQuietly(svr);
-				}
 			}
 		}
 		throw new IOException("No free passive port in range "+min+"-"+max, last);
@@ -115,86 +112,64 @@ public  class PassiveSocket {
 		return local;
 	}
 
-	private PassiveSocket(FtpRequestProcessor processor, ServerSocket svr, InetAddress advertised) throws SocketException {
+	private PassiveSocket(FtpRequestProcessor processor, HubListener listener, DataReceiver receiver, InetAddress advertised) {
 		this.processor = processor;
-		this.serverSocket = svr;
-		this.port = svr.getLocalPort();
+		this.listener = listener;
+		this.receiver = receiver;
+		this.port = listener.getPort();
 		this.advertisedAddress = advertised;
-		int timeout = processor.getActivityTimeOut();
-		svr.setSoTimeout(timeout > 0 ? timeout : FtpServer.DEFAULT_DATA_TIMEOUT);
 	}
 
 	/**
-	 * Close the listening socket and any accepted data socket.
+	 * Close the listener and any data connection taken from it.
 	 */
 	public void abor() {
 		lock.lock();
 		try {
 			closed = true;
-			closeServerSocket();
-			if( dataSocket != null ) {
-				try {
-					dataSocket.close();
-				} catch(Exception ex) {
-					processor.logDebug("Error closing passive data socket", ex);
-				}
-				dataSocket = null;
+			listener.close();
+			if( dataConnection != null ) {
+				dataConnection.abort();
+				dataConnection = null;
+			}
+			receiver.future().cancel(false);
+			DataConnection late = receiver.future().isDone() && !receiver.future().isCompletedExceptionally() ? receiver.future().getNow(null) : null;
+			if( late != null ) {
+				late.abort();
 			}
 		} finally {
 			lock.unlock();
 		}
 	}
 
-	private void closeServerSocket() {
-		if( serverSocket != null ) {
-			IoUtils.closeQuietly(serverSocket);
-			serverSocket = null;
-		}
-	}
-
 	/**
-	 * Accept the client's data connection (waits up to the processor's activity timeout).
+	 * Take the client's data connection (waits up to the processor's activity timeout).
 	 *
-	 * @return the connected data socket, or null if the client did not connect in time
+	 * @return the data connection, or null if the client did not connect in time
 	 * or this passive socket was closed.
 	 */
-	public Socket getDataSocket() {
+	public DataConnection getDataConnection() {
 		lock.lock();
 		try {
-			if( dataSocket != null || closed ) {
-				return dataSocket;
+			if( dataConnection != null || closed ) {
+				return dataConnection;
 			}
+			int timeout = processor.getActivityTimeOut();
 			try {
-				int timeout = serverSocket.getSoTimeout();
-				long deadline = System.currentTimeMillis() + timeout;
-				while( dataSocket == null ) {
-					Socket s = serverSocket.accept();
-					if( processor.isAllowedPassivePeer(s.getInetAddress()) ) {
-						dataSocket = s;
-					} else {
-						// RFC 2577: don't let a third party steal the data connection
-						processor.logInfo("Rejected passive data connection from "+s.getInetAddress().getHostAddress()
-								+" (control connection is from "+processor.getConnection().getSocket().getInetAddress().getHostAddress()+")");
-						IoUtils.closeQuietly(s);
-						long remaining = deadline - System.currentTimeMillis();
-						if( remaining <= 0 ) {
-							throw new SocketTimeoutException("No valid passive data connection");
-						}
-						serverSocket.setSoTimeout((int)remaining);
-					}
-				}
-				dataSocket.setSoTimeout(processor.getActivityTimeOut());
-			} catch (SocketTimeoutException e) {
+				dataConnection = receiver.future().get(timeout > 0 ? timeout : FtpServer.DEFAULT_DATA_TIMEOUT, TimeUnit.MILLISECONDS);
+			} catch (TimeoutException e) {
 				processor.logDebug("Timed out waiting for passive data connection on port "+port);
-			} catch (IOException e) {
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			} catch (ExecutionException | java.util.concurrent.CancellationException e) {
 				if( !closed ) {
 					processor.logError("Error accepting passive data connection on port "+port, e);
 				}
 			} finally {
 				// One connection per PASV.
-				closeServerSocket();
+				listener.close();
 			}
-			return dataSocket;
+			return dataConnection;
 		} finally {
 			lock.unlock();
 		}

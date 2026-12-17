@@ -25,7 +25,7 @@ package us.bringardner.parley.ftp.server.commands.rfc1639;
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 
 import us.bringardner.parley.ftp.server.FtpRequestProcessor;
 import us.bringardner.parley.ftp.server.commands.LoginOnlyCommand;
@@ -100,11 +100,11 @@ public class Lprt extends LoginOnlyCommand {
 		}
 		processor.setPasvSocket(null);
 		try	{
-			InetAddress mine = processor.getConnection().getSocket().getLocalAddress();
+			InetAddress mine = processor.getServerAddress();
 			if( (mine instanceof Inet4Address) != (addr instanceof Inet4Address) ) {
 				mine = null;
 			}
-			Socket socket = processor.createSocket(addr, port, mine, processor.getConnectTimeout());
+			DataConnection socket = processor.createDataConnection(addr, port, mine, processor.getConnectTimeout());
 			processor.setDataSocket(socket);
 			processor.reply(REPLY_200_OK,"LPRT command successful");
 		} catch(IOException e) {

@@ -2,6 +2,14 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Changed (2026-12-17: the FTP server runs on the hub)
+
+- **`FtpServer` extends parley-net's `ParleyServer`** (it was a `BlockingServer`). The control connection is a hub connection; the session reads and writes its streams as it did before, on its own (virtual, where the JVM has them) thread. The 62 commands and `FtpRequestProcessor` are as they were. `FtpClient` still uses sockets.
+- **Data connections are hub connections too**, on a hub of their own (`FtpServer.getDataHub()`), so they do not count against the server's connection limits. Passive ports are hub listeners; active connections are made with the hub. A protected data connection (PROT P) starts TLS as it is made and resumes the control connection's session; the transfer waits for the handshake after the `150`.
+- **A download is complete when the client has received it all** (the hub accepts writes without waiting): a client that stops reading is cut off after the data timeout with `426`, as before. A reset on an upload is a failed transfer (`426`).
+- The server tells its clients `421` when it stops. `FtpServer` is listed as a `ParleyServer` service, so the server admin page can install it.
+- **Not carried over:** the `virtualThreads` setting and SO_LINGER on data connections (the hub decides); the RFC 7151 check of the TLS server name against HOST (the hub has no accessor for it); the `421 Not logged in in time` line (ParleyServer closes the connection itself at the login time limit).
+
 ### Added (2026-12-12: the refusal line of a banned or busy connection)
 
 - **`421` is the line a refused connection is given** (`DEFAULT_SERVER_BUSY_MESSAGE`; `setServerBusyMessage` still overrides it). It is sent when the address is banned for too many failed logins (parley-net `loginBanFailures`, `loginBanWindow`, `loginBanTime`) and when `maxConnections` or `maxConnectionsPerClient` is reached, which used to close the connection without a word.

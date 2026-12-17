@@ -31,7 +31,7 @@ package us.bringardner.parley.ftp.server.commands;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 import java.nio.charset.StandardCharsets;
 
 import us.bringardner.parley.files.FileSource;
@@ -112,16 +112,16 @@ public abstract class BaseCommand extends AbstractCommand implements FtpCommand 
 	 * complain about an empty MLSD)
 	 * @throws IOException only if a reply can't be sent on the control connection
 	 */
-	public static void sendListing(FtpRequestProcessor processor, Socket sock, FileSource[] list,
+	public static void sendListing(FtpRequestProcessor processor, DataConnection sock, FileSource[] list,
 			EntryFormatter formatter, String openMessage, boolean blankLineIfEmpty) throws IOException {
 		processor.reply(REPLY_150_FILE_STATUS_OK, openMessage);
 		IOException dataError = null;
 		int sent = 0;
 		OutputStream data = null;
 		try (OutputStream out = new BufferedOutputStream(data = processor.dataOutput(sock), LISTING_BUFFER_SIZE)) {
-			if( sock instanceof javax.net.ssl.SSLSocket ) {
+			if( sock.isTlsRequired() ) {
 				// TLS even for an empty listing (RFC 4217, see FtpServerStream)
-				((javax.net.ssl.SSLSocket) sock).startHandshake();
+				sock.handshake();
 			}
 			if( list != null ) {
 				for (FileSource file : list) {

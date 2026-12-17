@@ -30,7 +30,7 @@
 package us.bringardner.parley.ftp.server.commands;
 
 import java.io.IOException;
-import java.net.Socket;
+import us.bringardner.parley.ftp.server.DataConnection;
 
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.net.server.IRequestContext;
@@ -89,7 +89,7 @@ public class Nlst extends BaseCommand {
 		
 		FileSource [] list = processor.listVisible(dir);
 		
-		Socket sock = processor.getDataSocket();
+		DataConnection sock = processor.getDataSocket();
 		
 		if( sock == null ){
 			processor.reply(REPLY_425_CANT_OPEN_DATA_CON,"Can't open data socket");

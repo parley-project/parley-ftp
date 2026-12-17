@@ -30,7 +30,6 @@ import us.bringardner.parley.core.BaseThread;
 import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.net.server.FileUserRegistry;
 import us.bringardner.parley.net.server.BlockingServer;
-import us.bringardner.parley.net.server.BlockingServer.VirtualThreads;
 import us.bringardner.parley.ftp.server.FtpServer;
 
 /**
@@ -65,7 +64,6 @@ public class TestVirtualTransfers {
 		server.setSecure(false);
 		server.setFtpRoot(FileSourceFactory.getDefaultFactory().createFileSource(root.getAbsolutePath()));
 		server.setPort(PORT);
-		server.setVirtualThreads(VirtualThreads.ON);
 		server.start();
 		long t = System.currentTimeMillis();
 		while (!server.isRunning() && System.currentTimeMillis() - t < 5000) {

@@ -102,9 +102,10 @@ public class Stat extends NoAuthReqBaseCommand {
 	private void statSession(FtpRequestProcessor processor) throws IOException {
 		java.util.List<String> lines = new ArrayList<String>();
 		lines.add(REPLY_211_SYSTEM_STATUS+"-"+processor.getServer().getName()+" status:");
-		Socket sock = processor.getConnection() == null ? null : processor.getConnection().getSocket();
-		if( sock != null ) {
-			lines.add(" Connected to "+sock.getLocalAddress().getHostAddress()+" from "+sock.getInetAddress().getHostAddress());
+		java.net.InetAddress mine = processor.getServerAddress();
+		java.net.InetAddress theirs = processor.getClientAddress();
+		if( mine != null && theirs != null ) {
+			lines.add(" Connected to "+mine.getHostAddress()+" from "+theirs.getHostAddress());
 		}
 		Object client = processor.getTempValue(Csid.CLIENT);
 		if( client != null ) {

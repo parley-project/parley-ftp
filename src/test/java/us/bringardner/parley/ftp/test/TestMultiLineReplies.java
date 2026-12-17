@@ -48,18 +48,7 @@ public class TestMultiLineReplies {
 
 	private static CountingOut attach(FtpRequestProcessor p) throws IOException {
 		CountingOut out = new CountingOut();
-		Socket fake = new Socket() {
-			@Override
-			public OutputStream getOutputStream() {
-				return out;
-			}
-
-			@Override
-			public InputStream getInputStream() {
-				return new ByteArrayInputStream(new byte[0]);
-			}
-		};
-		p.setConnection(new Connection(fake, true));
+		p.useOutput(out);
 		return out;
 	}
 
