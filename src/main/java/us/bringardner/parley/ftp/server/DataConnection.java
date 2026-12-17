@@ -39,6 +39,10 @@ public final class DataConnection implements java.io.Closeable {
 	private volatile InputStream in;
 	private volatile OutputStream out;
 	private volatile boolean tlsRequired;
+	/** the server closed it */
+	private volatile boolean closedHere;
+	/** a transfer has its streams */
+	private volatile boolean taken;
 
 	private final DataReceiver receiver;
 
@@ -113,6 +117,7 @@ public final class DataConnection implements java.io.Closeable {
 	 * a connection whose stream is held is not read, so the handshake could not be made.
 	 */
 	public synchronized InputStream getInputStream() {
+		taken = true;
 		InputStream ret = in;
 		if( ret == null ) {
 			ret = new InputStream() {
@@ -170,6 +175,7 @@ public final class DataConnection implements java.io.Closeable {
 	}
 
 	public synchronized OutputStream getOutputStream() {
+		taken = true;
 		OutputStream ret = out;
 		if( ret == null ) {
 			ret = hub.getOutputStream();
@@ -188,8 +194,17 @@ public final class DataConnection implements java.io.Closeable {
 		return HubCommandProcessor.addressOf(hub.getLocalHost());
 	}
 
+	/**
+	 * A client may send everything and close its side before the server has looked at the command (a small upload
+	 * in passive mode does that): the hub then reports the connection as not open, but what arrived is kept and can
+	 * still be read. Such a connection is usable until a transfer takes it; one that failed, one the server closed
+	 * and one a transfer already took is closed.
+	 */
 	public boolean isClosed() {
-		return !hub.isOpen();
+		if( hub.isOpen() ) {
+			return false;
+		}
+		return closedHere || taken || receiver == null || receiver.awaitError(0) != null;
 	}
 
 	/**
@@ -224,11 +239,13 @@ public final class DataConnection implements java.io.Closeable {
 
 	/** End the connection once what was written has gone: the end of a download, the client sees the end of the data. */
 	public void close() {
+		closedHere = true;
 		hub.closeAfterFlush();
 	}
 
 	/** End the connection now: an abort, a stalled transfer, the end of the session. What was not sent is lost. */
 	public void abort() {
+		closedHere = true;
 		hub.close();
 	}
 
