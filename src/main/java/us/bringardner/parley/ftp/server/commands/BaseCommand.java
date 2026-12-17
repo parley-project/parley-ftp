@@ -185,7 +185,9 @@ public abstract class BaseCommand extends AbstractCommand implements FtpCommand 
 	 */
 	@Override
 	public void execute(ICommandProcessor processor, IRequestContext context) throws IOException {
-		
+		if( !(processor instanceof FtpRequestProcessor) ) {
+			throw new IllegalArgumentException("An FTP command runs on an FtpRequestProcessor, not on "+processor);
+		}
 		execute((FtpRequestProcessor)processor,context);
 		
 	}

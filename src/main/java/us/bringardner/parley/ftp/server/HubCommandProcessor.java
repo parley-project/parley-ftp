@@ -72,7 +72,7 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 	private volatile ILineWriter writer;
 	private IRequestContextFactory requestContextFactory = new DefaultRequestContextFactory();
 	private ICommandFactory commandFactory;
-	private boolean debug;
+	private volatile boolean debug;
 	private final Map<String,String> cmdUsed = new TreeMap<String, String>();
 	private final Map<String, Object> sessionValues = new HashMap<String, Object>();
 	private final ReentrantLock outputLock = new ReentrantLock();

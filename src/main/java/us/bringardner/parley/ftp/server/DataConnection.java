@@ -38,7 +38,6 @@ public final class DataConnection implements java.io.Closeable {
 	private final HubConnection hub;
 	private volatile InputStream in;
 	private volatile OutputStream out;
-	private volatile HubConnection resumeFrom;
 	private volatile boolean tlsRequired;
 
 	private final DataReceiver receiver;
@@ -61,7 +60,6 @@ public final class DataConnection implements java.io.Closeable {
 	 * @param control the control connection, null to start a new TLS session
 	 */
 	void requireTls(HubConnection control) {
-		this.resumeFrom = control;
 		this.tlsRequired = true;
 		// TLS starts now, before the 150 reply: the client's hello may arrive any time after it, and bytes the hub reads
 		// before TLS starts are not handshake bytes. The server side says nothing until the hello comes.
@@ -88,7 +86,7 @@ public final class DataConnection implements java.io.Closeable {
 		if( !tlsRequired || hub.isSecure() ) {
 			return;
 		}
-		synchronized (this) {
+		{
 			if( tlsFailure != null ) {
 				throw new javax.net.ssl.SSLHandshakeException("TLS could not be started on the data connection: "+tlsFailure.getMessage());
 			}

@@ -64,6 +64,9 @@ public abstract class NoAuthReqBaseCommand extends BaseCommand {
 	 * @see us.bringardner.parley.ftp.server.FtpCommand#process(us.bringardner.parley.ftp.server.FtpRequestProcessor, java.lang.String)
 	 */
 	public void execute(ICommandProcessor processor, IRequestContext context) throws IOException {		
+		if( !(processor instanceof FtpRequestProcessor) ) {
+			throw new IllegalArgumentException("An FTP command runs on an FtpRequestProcessor, not on "+processor);
+		}
 		execute((FtpRequestProcessor)processor,context);		
 	}
 	

@@ -49,6 +49,9 @@ public abstract class LoginOnlyCommand extends BaseCommand {
 
 	@Override
 	public void execute(ICommandProcessor processor, IRequestContext context) throws IOException {
+		if( !(processor instanceof FtpRequestProcessor) ) {
+			throw new IllegalArgumentException("An FTP command runs on an FtpRequestProcessor, not on "+processor);
+		}
 		FtpRequestProcessor ftp = (FtpRequestProcessor) processor;
 		if( ftp.getPrincipal() == null ) {
 			ftp.refuseNotLoggedIn(getName());
