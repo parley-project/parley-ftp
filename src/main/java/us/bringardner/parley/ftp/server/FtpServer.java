@@ -889,7 +889,6 @@ public class FtpServer extends BlockingServer {
 	@Override
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
-		ret.add(dataStoreDescriptor());
 		ret.addAll(storeSharingDescriptors());
 		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MIN_PORT, SettingType.WHOLE_NUMBER)
 				.label("Lowest passive port")
