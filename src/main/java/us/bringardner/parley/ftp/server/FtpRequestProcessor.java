@@ -915,10 +915,12 @@ public class FtpRequestProcessor extends HubCommandProcessor implements FTP {
 			ret = dataSocket;
 		}
 
-		if( ret != null && ret.isClosed() ) {
+		if( ret == null ) {
+			logInfo("No data connection to use: "+(pasvSocket != null ? "the passive connection has not arrived" : "none was set by PASV, EPSV, PORT or EPRT, or it was reset"));
+		} else if( ret.isClosed() ) {
 			// A data connection is used for one transfer only. If the previous transfer
 			// closed it, the client must send a new PASV/PORT first.
-			logDebug("Data socket is already closed");
+			logInfo("The data connection is already closed, so it can't be used");
 			ret = null;
 		}
 
