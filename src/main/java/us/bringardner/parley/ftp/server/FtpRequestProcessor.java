@@ -1224,7 +1224,10 @@ public class FtpRequestProcessor extends HubCommandProcessor implements FTP {
 	 */
 	public java.util.List<String> getTlsServerNames() {
 		java.util.List<String> ret = new java.util.ArrayList<String>();
-		// the hub does not give the names the client asked for in TLS (SNI), so a HOST is not checked against them
+		String name = getHubConnection().getTlsServerName();
+		if( name != null ) {
+			ret.add(name);
+		}
 		return ret;
 	}
 

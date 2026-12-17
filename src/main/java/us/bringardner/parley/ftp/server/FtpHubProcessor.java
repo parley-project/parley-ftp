@@ -81,6 +81,16 @@ final class FtpHubProcessor implements HubProcessor {
 		return processor.getHubConnection();
 	}
 
+	/** Nobody logged in in time: the client is told first (the server closes the connection once this returns). */
+	@Override
+	public void onLoginTimeLimit(HubConnection connection) {
+		try {
+			processor.replyClosing(CloseReason.LOGIN_TIME_LIMIT);
+		} catch (IOException e) {
+			server.logDebug("Can't say goodbye at the login time limit: "+e);
+		}
+	}
+
 	@Override
 	public void onTooManyLoginFailures(HubConnection connection) {
 		processor.tooManyLoginFailures();
