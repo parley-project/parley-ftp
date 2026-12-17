@@ -132,6 +132,12 @@ final class DataReceiver implements HubProcessor {
 			// a connection from the wrong address: the one the session waits for may still come
 			return;
 		}
+		if( future.isDone() && !future.isCompletedExceptionally() ) {
+			// the session may still be waiting to use it: say why it is gone
+			processor.logInfo("The data connection "+connection.getLocalHost()+":"+connection.getLocalPort()+" to "
+					+connection.getRemoteHost()+":"+connection.getRemotePort()+" closed"
+					+(error == null ? " (by the client or by the server, no error)" : " after the error: "+error));
+		}
 		future.completeExceptionally(new IOException("The data connection closed before it was used"));
 	}
 }
