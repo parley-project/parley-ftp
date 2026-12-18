@@ -984,6 +984,7 @@ public class FtpServer extends ParleyServer {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
 		ret.addAll(storeSharingDescriptors());
 		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MIN_PORT, SettingType.WHOLE_NUMBER)
+				.section("Passive data connections")
 				.label("Lowest passive port")
 				.description("The lowest port a passive (PASV, EPSV) data connection is opened on. Open this range in the firewall.")
 				.defaultValue(String.valueOf(PassivePorts.DEFAULT_MIN))
@@ -992,6 +993,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.valueOf(getPassiveMinPort()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MAX_PORT, SettingType.WHOLE_NUMBER)
+				.section("Passive data connections")
 				.label("Highest passive port")
 				.description("The highest port a passive (PASV, EPSV) data connection is opened on.")
 				.defaultValue(String.valueOf(PassivePorts.DEFAULT_MAX))
@@ -1000,6 +1002,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.valueOf(getPassiveMaxPort()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_EXTERNAL_ADDRESS, SettingType.TEXT)
+				.section("Passive data connections")
 				.label("Address in passive replies")
 				.description("The address passive replies tell the client to connect to, for a server behind address translation (NAT). Empty uses the address the client connected to.")
 				.defaultValue("")
@@ -1007,6 +1010,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> getExternalAddress() == null ? "" : getExternalAddress())
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_DATA_TIMEOUT, SettingType.TIME_SPAN)
+				.section("Passive data connections")
 				.label("Data timeout")
 				.description("A transfer that moves no data for this long is stopped with a 426 reply.")
 				.defaultValue(Durations.format(DEFAULT_DATA_TIMEOUT))
@@ -1015,6 +1019,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> Durations.format(getDataTimeout()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_SYMLINK_POLICY, SettingType.CHOICE)
+				.section("Symbolic links")
 				.label("Symbolic links")
 				.description("STRICT refuses links that lead out of a user's root. ALLOWED_TARGETS also allows links into the directories listed below. FOLLOW follows every link.")
 				.defaultValue(SymlinkPolicy.STRICT.name())
@@ -1023,6 +1028,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> getSymlinkPolicy().name())
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_ALLOWED_LINK_TARGETS, SettingType.LIST)
+				.section("Symbolic links")
 				.label("Allowed link targets")
 				.description("Directories, separated by commas, that links may lead into when the symbolic link setting is ALLOWED_TARGETS.")
 				.defaultValue("")
@@ -1030,6 +1036,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.join(",", getAllowedLinkTargets()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_ALLOW_FOREIGN_DATA_ADDRESS, SettingType.TRUE_FALSE)
+				.section("Passive data connections")
 				.label("Allow data to other addresses")
 				.description("Let a data connection go to or come from an address other than the client's own (FXP, server to server transfers). Leaving it off prevents FTP bounce attacks, RFC 2577.")
 				.defaultValue("false")
@@ -1037,6 +1044,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.valueOf(isAllowForeignDataAddress()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_UPLOAD_MODE, SettingType.CHOICE)
+				.section("Uploads")
 				.label("How uploads are stored")
 				.description("ATOMIC writes an upload to a temporary file and replaces the target when it is complete, so a broken upload can't be resumed. IN_PLACE writes into the target, so a broken one can be resumed.")
 				.defaultValue(UploadMode.ATOMIC.name())
@@ -1045,6 +1053,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> getUploadMode().name())
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_STORE_AT_OFFSET, SettingType.TRUE_FALSE)
+				.section("Uploads")
 				.label("Write at an offset")
 				.description("REST n then STOR writes the upload into the file from n, in place (random access). Such a write is not atomic.")
 				.defaultValue("false")
@@ -1053,6 +1062,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.valueOf(isStoreAtOffset()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_MAX_UNFINISHED_UPLOADS, SettingType.WHOLE_NUMBER)
+				.section("Uploads")
 				.label("Unfinished uploads remembered")
 				.description("How many unfinished uploads the server remembers so REST and STOR can carry on with them; the oldest are forgotten first. 0 remembers none.")
 				.defaultValue(String.valueOf(DEFAULT_MAX_UNFINISHED_UPLOADS))
@@ -1062,6 +1072,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.valueOf(getMaxUnfinishedUploads()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_BUFFER_SIZE, SettingType.WHOLE_NUMBER)
+				.section("Passive data connections")
 				.label("Transfer buffer size")
 				.description("The size in bytes of the buffer used for data transfers.")
 				.defaultValue(String.valueOf(DEFAULT_BUFFER_SIZE))
@@ -1071,6 +1082,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> String.valueOf(getBufferSize()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_CONNECT_TIMEOUT, SettingType.TIME_SPAN)
+				.section("Passive data connections")
 				.label("Active connection timeout")
 				.description("How long to wait when connecting to the client for an active (PORT, EPRT) data connection.")
 				.defaultValue(Durations.format(DEFAULT_CONNECT_TIMEOUT))
@@ -1080,6 +1092,7 @@ public class FtpServer extends ParleyServer {
 				.getter(() -> Durations.format(getConnectTimeout()))
 				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_PORT, SettingType.WHOLE_NUMBER)
+				.section("Passive data connections")
 				.label("First passive port")
 				.description("The port the first passive data connection tries; 0 starts at the lowest passive port.")
 				.defaultValue("0")
