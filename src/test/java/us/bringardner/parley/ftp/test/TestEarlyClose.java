@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import us.bringardner.parley.ftp.server.FtpServer;
-import us.bringardner.parley.net.server.BlockingServer;
+import us.bringardner.parley.net.server.Server;
 import us.bringardner.parley.net.server.FileUserRegistry;
 
 /**
@@ -32,7 +32,7 @@ public class TestEarlyClose {
 
 	@BeforeAll
 	public static void start() throws Exception {
-		System.setProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
+		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, WritableAnonymousUserRegistry.class.getName());
 		System.clearProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE);
 		root = new File(FtpTestSupport.scratchDir("TestEarlyClose")).getAbsoluteFile();
 		root.mkdirs();
@@ -41,7 +41,7 @@ public class TestEarlyClose {
 
 	@AfterAll
 	public static void stop() throws Exception {
-		System.clearProperty(FtpServer.FTP_PREFIX+"."+BlockingServer.AUTHENTICATION_PROVIDER_PROPERTY);
+		System.clearProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY);
 		server.stop();
 	}
 
