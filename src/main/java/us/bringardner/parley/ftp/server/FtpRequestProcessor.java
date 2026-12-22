@@ -2080,11 +2080,6 @@ public class FtpRequestProcessor extends HubCommandProcessor implements FTP {
 		this.passive = passive;
 	}
 
-	@Override
-	public boolean isSecure() {		
-		return getServer().isSecure();
-	}
-
 	public int getRepresentationType() {
 		return representationType;
 	}

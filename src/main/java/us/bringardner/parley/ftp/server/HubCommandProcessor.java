@@ -88,7 +88,8 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 		this.server = server;
 		this.session = session;
 		this.hub = hub;
-		setSecure(server.isSecure());
+		// TLS from the first byte is the port's setting, not the server's: a server can have ports of both sorts
+		setSecure(hub.getListener() != null && hub.getListener().isSecure());
 		setName(session.getId());
 	}
 

@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Fixed (2026-12-21: TLS is taken from the port the client used)
+
+- On a server with more than one port, a session counted as TLS from the start when the *server* was secure, whatever port it came in on. A TLS port added to a clear server refused logins under `requireTls`, offered `AUTH TLS` and did not protect data by default; a clear port added to a TLS server counted as protected, so `requireTls` let a login through in the clear. The port now decides.
+
 ### Changed (2026-12-17: the FTP server runs on the hub)
 
 - **`FtpServer` extends parley-net's `ParleyServer`** (it was a `BlockingServer`). The control connection is a hub connection; the session reads and writes its streams as it did before, on its own (virtual, where the JVM has them) thread. The 62 commands and `FtpRequestProcessor` are as they were. `FtpClient` still uses sockets.
