@@ -343,6 +343,11 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 					replyCommandFailed(request);
 				}
 				afterRequest();
+				// the hub's close can come after the next request is read: nothing more runs once the limit is reached
+				if( isTooManyLoginFailures() ) {
+					tooManyLoginFailures();
+					return;
+				}
 			} catch(IOException e) {
 				connectionFailed(e, "processing a request");
 				return;

@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Fixed (2026-12-21: no commands run after too many failed logins)
+
+- A client that sent several commands at once could have some run after `maxLoginAttempts` was reached, before the connection was closed: a further password was checked, and a right one logged in. The session now closes before it reads another command.
+
 ### Fixed (2026-12-21: TLS is taken from the port the client used)
 
 - On a server with more than one port, a session counted as TLS from the start when the *server* was secure, whatever port it came in on. A TLS port added to a clear server refused logins under `requireTls`, offered `AUTH TLS` and did not protect data by default; a clear port added to a TLS server counted as protected, so `requireTls` let a login through in the clear. The port now decides.

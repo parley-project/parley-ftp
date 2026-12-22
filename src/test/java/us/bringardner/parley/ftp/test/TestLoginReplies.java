@@ -12,6 +12,7 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
@@ -220,6 +221,35 @@ public class TestLoginReplies {
 			assertEquals(2, failuresUntilClosed(2));
 		} finally {
 			server.setMaxLoginAttempts(3);
+		}
+	}
+
+	/** Commands sent together with the failed logins: none is run once the limit is reached */
+	@Test
+	public void noMoreLoginsAreTriedAfterTheLimit() throws Exception {
+		int ban = server.getLoginBanFailures();
+		// these many bad passwords would get the address banned for the tests that follow
+		server.setLoginBanFailures(0);
+		try {
+		for (int round = 0; round < 20; round++) {
+			try (Control c = new Control()) {
+				// three wrong passwords and then the right one, all in one write
+				c.out.write("USER plain\r\nPASS wrong\r\n".repeat(3) + "USER plain\r\nPASS 1234\r\n");
+				c.out.flush();
+				StringBuilder replies = new StringBuilder();
+				try {
+					String line;
+					while ((line = c.in.readLine()) != null) {
+						replies.append(line).append('\n');
+					}
+				} catch (SocketException e) {
+					// closed with the rest of the commands unread: a reset
+				}
+				assertFalse(replies.toString().contains("230 "), "logged in after the limit:\n" + replies);
+			}
+		}
+		} finally {
+			server.setLoginBanFailures(ban);
 		}
 	}
 

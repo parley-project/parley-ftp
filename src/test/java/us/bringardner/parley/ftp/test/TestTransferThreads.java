@@ -131,7 +131,8 @@ public class TestTransferThreads {
 		Socket data = blockedDownload(c);
 		try {
 			waitFor(() -> server.getTaskCount() == 1, "the transfer is not a server task");
-			assertTrue(threadExists(NAME + "-scheduler"), "the watchdog runs on the server's scheduler");
+			// the transfer is counted before its thread has started the watchdog
+			waitFor(() -> threadExists(NAME + "-scheduler"), "the watchdog runs on the server's scheduler");
 			assertFalse(threadExists("FtpServerStream-watchdog"), "no static watchdog thread");
 			stopServer(server);
 			assertEquals(0, server.getTaskCount());
