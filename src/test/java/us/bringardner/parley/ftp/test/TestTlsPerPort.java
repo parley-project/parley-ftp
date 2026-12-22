@@ -168,6 +168,32 @@ public class TestTlsPerPort {
 		checkClear(addedClear);
 	}
 
+	/** Whether a login needs TLS is the port's setting, over the server's; empty is the server's. */
+	@Test
+	public void requireTlsIsSetPerPort() throws Exception {
+		FtpServer s = new FtpServer();
+		s.setStoreSharing(Sharing.HOST);
+		s.setRequireTls(false);
+		s.setFtpRoot(FileSourceFactory.getDefaultFactory().createFileSource(root.getAbsolutePath()));
+		s.setServerId("per-port-require");
+		s.setPort(0);
+		s.addListener("strict", 0, null, false).setRequireTls(true);
+		s.start();
+		try {
+			long t = System.currentTimeMillis();
+			while (!s.isRunning() && System.currentTimeMillis() - t < 5000) {
+				Thread.sleep(20);
+			}
+			assertTrue(s.isRunning());
+			checkClear(port(s, "strict"));
+			try (RawFtp c = new RawFtp(port(s, ParleyListener.MAIN))) {
+				c.login();
+			}
+		} finally {
+			s.stop();
+		}
+	}
+
 	@Test
 	public void tlsMainPortStaysTls() throws Exception {
 		checkProtected(tlsMain);

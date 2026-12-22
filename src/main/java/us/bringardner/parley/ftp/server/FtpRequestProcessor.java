@@ -2168,7 +2168,7 @@ public class FtpRequestProcessor extends HubCommandProcessor implements FTP {
 	 */
 	public boolean isTlsRequiredButMissing() {
 		FtpServer server = getServer();
-		return server != null && server.isRequireTls() && !isControlChannelSecure();
+		return server != null && isRequireTls() && !isControlChannelSecure();
 	}
 	
 	/** @return true when this server can do TLS (it has a key and certificate) */

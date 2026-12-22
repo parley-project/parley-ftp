@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Added (2026-12-22: Require TLS per port)
+
+- **Require TLS can be set on each port** (Ports, `requireTls`): a login is refused in the clear according to the port the client came in on. Empty is the server's setting.
+
 ### Changed (2026-12-22: `parley-net`'s one processor factory)
 
 - The control connection's hub processor is now an `AbstractEventProcessor` and keeps the login itself, as `parley-net` removed `ParleySession`. `HubCommandProcessor.getSession()` returns that `AbstractEventProcessor`. The FTP protocol behaves as before.
