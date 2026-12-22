@@ -21,6 +21,7 @@ import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.ftp.server.FtpServer;
 import us.bringardner.parley.net.lock.Sharing;
 import us.bringardner.parley.net.server.FileUserRegistry;
+import us.bringardner.parley.net.server.ParleyListener;
 import us.bringardner.parley.net.server.Server;
 
 /**
@@ -29,10 +30,9 @@ import us.bringardner.parley.net.server.Server;
  */
 public class TestTlsPerPort {
 
-	private static final int CLEAR_MAIN = 8081;
-	private static final int ADDED_TLS = 8082;
-	private static final int TLS_MAIN = 8083;
-	private static final int ADDED_CLEAR = 8084;
+	// free ports the system picks: a fixed one may already be taken on the machine running the test (a tunnel on
+	// 127.0.0.1 gets the connections meant for a server listening on all addresses)
+	private static int clearMain, addedTls, tlsMain, addedClear;
 
 	private static FtpServer clearServer, tlsServer;
 	private static File root;
@@ -53,21 +53,27 @@ public class TestTlsPerPort {
 		assertTrue(root.mkdirs());
 		Files.write(new File(root, "file.txt").toPath(), new byte[] { 1, 2, 3 });
 
-		clearServer = startServer(CLEAR_MAIN, false, "tls", ADDED_TLS, true);
-		tlsServer = startServer(TLS_MAIN, true, "clear", ADDED_CLEAR, false);
+		clearServer = startServer(false, "tls", true);
+		clearMain = port(clearServer, ParleyListener.MAIN);
+		addedTls = port(clearServer, "tls");
+		tlsServer = startServer(true, "clear", false);
+		tlsMain = port(tlsServer, ParleyListener.MAIN);
+		addedClear = port(tlsServer, "clear");
 
 		trustAll = SSLContext.getInstance("TLS");
 		trustAll.init(null, new TrustManager[] { new TestFtpBaseTestClass.TrustAll() }, null);
 	}
 
-	private static FtpServer startServer(int port, boolean secure, String name, int added, boolean addedSecure) throws Exception {
+	private static FtpServer startServer(boolean secure, String name, boolean addedSecure) throws Exception {
 		FtpServer s = new FtpServer();
 		s.setStoreSharing(Sharing.HOST);
 		s.setSecure(secure);
 		s.setRequireTls(true);
 		s.setFtpRoot(FileSourceFactory.getDefaultFactory().createFileSource(root.getAbsolutePath()));
-		s.setPort(port);
-		s.addListener(name, added, null, addedSecure);
+		// both serve the same folder, and ports of 0 would give them the same default id
+		s.setServerId("per-port-" + name);
+		s.setPort(0);
+		s.addListener(name, 0, null, addedSecure);
 		s.start();
 		long t = System.currentTimeMillis();
 		while (!s.isRunning() && System.currentTimeMillis() - t < 5000) {
@@ -75,6 +81,16 @@ public class TestTlsPerPort {
 		}
 		assertTrue(s.isRunning());
 		return s;
+	}
+
+	/** @return the port the server's listener of that name is really on */
+	private static int port(FtpServer server, String listener) {
+		for (ParleyListener l : server.getListeners()) {
+			if (l.getName().equals(listener)) {
+				return l.getLocalPort();
+			}
+		}
+		throw new AssertionError("no listener " + listener);
 	}
 
 	@AfterAll
@@ -126,12 +142,12 @@ public class TestTlsPerPort {
 
 	@Test
 	public void addedTlsPortOfAClearServerIsTls() throws Exception {
-		checkProtected(ADDED_TLS);
+		checkProtected(addedTls);
 	}
 
 	@Test
 	public void reinOnAnAddedTlsPortStaysTls() throws Exception {
-		try (RawFtp c = implicit(ADDED_TLS)) {
+		try (RawFtp c = implicit(addedTls)) {
 			c.login();
 			assertEquals(220, RawFtp.code(c.send("REIN")));
 			// still TLS both ways: these go over the same TLS socket
@@ -144,16 +160,16 @@ public class TestTlsPerPort {
 
 	@Test
 	public void clearMainPortStaysClear() throws Exception {
-		checkClear(CLEAR_MAIN);
+		checkClear(clearMain);
 	}
 
 	@Test
 	public void addedClearPortOfATlsServerIsClear() throws Exception {
-		checkClear(ADDED_CLEAR);
+		checkClear(addedClear);
 	}
 
 	@Test
 	public void tlsMainPortStaysTls() throws Exception {
-		checkProtected(TLS_MAIN);
+		checkProtected(tlsMain);
 	}
 }
