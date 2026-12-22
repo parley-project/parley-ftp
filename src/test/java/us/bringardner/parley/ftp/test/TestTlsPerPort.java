@@ -130,6 +130,19 @@ public class TestTlsPerPort {
 	}
 
 	@Test
+	public void reinOnAnAddedTlsPortStaysTls() throws Exception {
+		try (RawFtp c = implicit(ADDED_TLS)) {
+			c.login();
+			assertEquals(220, RawFtp.code(c.send("REIN")));
+			// still TLS both ways: these go over the same TLS socket
+			c.login();
+			assertTrue(String.join("\n", c.send("STAT")).contains("Control connection: TLS"));
+			assertEquals(534, RawFtp.code(c.send("AUTH TLS")), "already protected");
+			assertTrue(String.join("\n", c.send("STAT")).contains("Control connection: TLS"));
+		}
+	}
+
+	@Test
 	public void clearMainPortStaysClear() throws Exception {
 		checkClear(CLEAR_MAIN);
 	}
