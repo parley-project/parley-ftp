@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Changed (2026-12-22: `parley-net`'s one processor factory)
+
+- The control connection's hub processor is now an `AbstractEventProcessor` and keeps the login itself, as `parley-net` removed `ParleySession`. `HubCommandProcessor.getSession()` returns that `AbstractEventProcessor`. The FTP protocol behaves as before.
+
 ### Fixed (2026-12-21: no commands run after too many failed logins)
 
 - A client that sent several commands at once could have some run after `maxLoginAttempts` was reached, before the connection was closed: a further password was checked, and a right one logged in. The session now closes before it reads another command.

@@ -47,14 +47,14 @@ import us.bringardner.parley.net.server.ICommandFactory;
 import us.bringardner.parley.net.server.IRequestContext;
 import us.bringardner.parley.net.server.IRequestContextFactory;
 import us.bringardner.parley.net.server.LoginSession;
-import us.bringardner.parley.net.server.ParleySession;
+import us.bringardner.parley.net.server.AbstractEventProcessor;
 import us.bringardner.parley.net.server.SessionLog;
 
 /**
  * A command session of a {@link FtpServer} on the hub: reads the control connection's input stream a line at a time,
  * runs each line as a command, and writes the replies to its output stream, on a thread of its own. It is the
  * command loop that parley-net's AbstractCommandProcessor is on a socket, with the connection, the login and the
- * close reasons coming from the hub's connection and the server's {@link ParleySession} instead.
+ * close reasons coming from the hub's connection and the server's {@link AbstractEventProcessor} of the connection instead.
  * <p>
  * The thread of its own is what lets the hub's events (the idle time, the login time limit, a close) arrive while a
  * command, or a login's wait after a wrong password, is running.
@@ -64,7 +64,7 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 	private static final long serialVersionUID = 1L;
 
 	private volatile FtpServer server;
-	private volatile ParleySession session;
+	private volatile AbstractEventProcessor session;
 	private volatile HubConnection hub;
 	private volatile java.io.InputStream rawIn;
 	private volatile java.io.OutputStream rawOut;
@@ -84,7 +84,7 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 	}
 
 	/** Tie the session to its server, the session the server made for the connection and the hub's connection. */
-	final void attach(FtpServer server, ParleySession session, HubConnection hub) {
+	final void attach(FtpServer server, AbstractEventProcessor session, HubConnection hub) {
 		this.server = server;
 		this.session = session;
 		this.hub = hub;
@@ -97,7 +97,7 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 		return server;
 	}
 
-	public ParleySession getSession() {
+	public AbstractEventProcessor getSession() {
 		return session;
 	}
 

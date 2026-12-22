@@ -456,7 +456,7 @@ public class FtpServer extends ParleyServer {
 		
 		setName("FtpServer");
 		
-		setProcessorFactory((connection, session) -> new FtpHubProcessor(this, connection, session));
+		setProcessorFactory(() -> new FtpHubProcessor(this));
 
 		readRootFromSettings = systemSettings;
 	}

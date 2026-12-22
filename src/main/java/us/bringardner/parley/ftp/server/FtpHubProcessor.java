@@ -20,27 +20,39 @@ package us.bringardner.parley.ftp.server;
 import java.io.IOException;
 
 import us.bringardner.parley.core.hub.HubConnection;
-import us.bringardner.parley.core.hub.HubProcessor;
 import us.bringardner.parley.net.server.CloseReason;
-import us.bringardner.parley.net.server.ParleySession;
+import us.bringardner.parley.net.server.AbstractEventProcessor;
 
 /**
  * What the hub gives a {@link FtpServer} for one control connection: it starts the {@link FtpRequestProcessor}, which reads
  * and writes the connection's streams on a thread of its own, and passes on the events that end or limit the session.
  */
-final class FtpHubProcessor implements HubProcessor {
+final class FtpHubProcessor extends AbstractEventProcessor {
+
+	private static final long serialVersionUID = 1L;
 
 	private final FtpRequestProcessor processor;
 	private final FtpServer server;
 
-	FtpHubProcessor(FtpServer server, HubConnection connection, ParleySession session) {
+	FtpHubProcessor(FtpServer server) {
 		this.server = server;
 		this.processor = new FtpRequestProcessor();
-		server.sessionOpened(this);
 		processor.setActivityTimeOut(server.getDataTimeout());
 		// a session blocks on its streams, which costs nothing on a virtual thread
 		processor.setVirtual(Boolean.TRUE);
-		processor.attach(server, session, connection);
+	}
+
+	/** The server has given the connection and the session's ID: the command session gets both */
+	@Override
+	public void start() {
+		server.sessionOpened(this);
+		processor.attach(server, this, getHubConnection());
+	}
+
+	@Override
+	public void stop() {
+		processor.stop();
+		super.stop();
 	}
 
 	@Override
