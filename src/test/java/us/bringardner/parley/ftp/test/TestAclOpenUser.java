@@ -11,7 +11,7 @@ public class TestAclOpenUser extends TestFtpBaseTestClass {
 	public  static void startFtpServer() throws IOException  {
 		TestFtpBaseTestClass.useFileBasedAcl=true;
 		TestFtpBaseTestClass._client = null;
-		TestFtpBaseTestClass.ftpPort2 = 8025;
+		TestFtpBaseTestClass.ftpPort2 = 9025;
 		TestFtpBaseTestClass.user = "open";
 		TestFtpBaseTestClass.password = "0000";
 		TestFtpBaseTestClass.implicitSecure = false;
