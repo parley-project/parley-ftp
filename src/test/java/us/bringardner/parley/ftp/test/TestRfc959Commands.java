@@ -27,6 +27,7 @@ import javax.net.ssl.TrustManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.ftp.server.FtpServer;
@@ -37,6 +38,7 @@ import us.bringardner.parley.net.server.Server;
  * The rest of RFC 959's required commands: STAT (session, transfer and path), REIN and ALLO. Every
  * command gets exactly one reply: each is followed by NOOP, which must get its own 200.
  */
+@Tag("smoke")
 public class TestRfc959Commands {
 
 	private static final int PORT = 8060;

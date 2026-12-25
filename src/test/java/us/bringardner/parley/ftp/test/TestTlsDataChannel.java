@@ -28,6 +28,7 @@ import javax.net.ssl.TrustManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.net.lock.Sharing;
@@ -39,6 +40,7 @@ import us.bringardner.parley.ftp.server.FtpServer;
 /**
  * RFC 4217 data channel protection (PBSZ / PROT) for explicit (AUTH TLS) and implicit TLS.
  */
+@Tag("smoke")
 public class TestTlsDataChannel {
 
 	private static final int EXPLICIT_PORT = 8034;
