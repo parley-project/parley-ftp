@@ -47,8 +47,8 @@ public class TestSiteReplies {
 		File acl = new File(base, "acl.txt");
 		Files.write(acl.toPath(), (
 				" #name , credentials, permissions\n"
-				+ " admin , 0000 , ADMIN|SITE|READ|WRITE\n"
-				+ " plain , 1234 , READ\n").getBytes(StandardCharsets.UTF_8));
+				+ " admin , 0000 , ADMIN|SITE|READ|WRITE , userRoot=/\n"
+				+ " plain , 1234 , READ , userRoot=/\n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE, acl.getPath());
 		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
 

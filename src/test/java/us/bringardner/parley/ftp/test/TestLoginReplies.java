@@ -49,8 +49,8 @@ public class TestLoginReplies {
 		File acl = new File(base, "acl.txt");
 		Files.write(acl.toPath(), (
 				" #name , credentials, permissions\n"
-				+ " plain      , 1234 , READ\n"
-				+ " tony@sales , 5678 , READ\n").getBytes(StandardCharsets.UTF_8));
+				+ " plain      , 1234 , READ , userRoot=/\n"
+				+ " tony@sales , 5678 , READ , userRoot=/\n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE, acl.getPath());
 		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
 

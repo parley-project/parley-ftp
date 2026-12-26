@@ -79,7 +79,9 @@ public class AnonymousUserRegistry implements UserRegistry {
 	/** The login method of an anonymous login */
 	public static final String METHOD = "anonymous";
 
-	private final ParleyPrincipal anonymous = BasicParleyPrincipal.user(EntityId.of("user:"+ANONYMOUS), ANONYMOUS);
+	/** Its folder is the whole FTP root: a user needs one (see {@link FtpServer#authenticate}) */
+	private final ParleyPrincipal anonymous = new BasicParleyPrincipal(EntityId.of("user:"+ANONYMOUS), ANONYMOUS, false,
+			Collections.singletonMap(FtpRequestProcessor.PARAMETER_ROOT, "/"));
 
 	/** The permission names anonymous holds, in lower case */
 	private final Set<String> permissions;

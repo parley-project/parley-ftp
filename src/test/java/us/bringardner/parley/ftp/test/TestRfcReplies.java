@@ -35,10 +35,10 @@ public class TestRfcReplies {
 		Files.write(new File(root, "a.txt").toPath(), "hello".getBytes(StandardCharsets.UTF_8));
 		File acl = new File(base, "acl.txt");
 		Files.write(acl.toPath(), (" #name , credentials, permissions\n"
-				+ " reader , r , READ\n"
-				+ " writer , w , READ|WRITE\n"
-				+ " admin  , a , READ|WRITE|ADMIN\n"
-				+ " nobody , n , \n").getBytes(StandardCharsets.UTF_8));
+				+ " reader , r , READ , userRoot=/\n"
+				+ " writer , w , READ|WRITE , userRoot=/\n"
+				+ " admin  , a , READ|WRITE|ADMIN , userRoot=/\n"
+				+ " nobody , n , , userRoot=/\n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX + "." + FileUserRegistry.PROPERTY_FILE, acl.getPath());
 		System.setProperty(FtpServer.FTP_PREFIX + "." + Server.AUTHENTICATION_PROVIDER_PROPERTY,
 				FileUserRegistry.class.getCanonicalName());

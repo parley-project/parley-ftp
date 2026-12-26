@@ -39,7 +39,7 @@ public class TestMfxx {
 		root = new File(base, "root");
 		root.mkdirs();
 		File acl = new File(base, "acl.txt");
-		Files.write(acl.toPath(), (" admin , 0000 , ADMIN|SITE|READ|WRITE\n plain , 1234 , READ|WRITE\n").getBytes(StandardCharsets.UTF_8));
+		Files.write(acl.toPath(), (" admin , 0000 , ADMIN|SITE|READ|WRITE , userRoot=/\n plain , 1234 , READ|WRITE , userRoot=/\n").getBytes(StandardCharsets.UTF_8));
 		System.setProperty(FtpServer.FTP_PREFIX+"."+FileUserRegistry.PROPERTY_FILE, acl.getPath());
 		System.setProperty(FtpServer.FTP_PREFIX+"."+Server.AUTHENTICATION_PROVIDER_PROPERTY, FileUserRegistry.class.getCanonicalName());
 		server = RawFtp.startServer(PORT, root);
