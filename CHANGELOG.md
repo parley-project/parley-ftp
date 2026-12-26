@@ -2,6 +2,11 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Changed (2026-12-26: a user with no folder can't use FTP)
+
+- A login is refused when the user's `userRoot` attribute is missing or empty; it used to give the whole FTP root.
+  **Before upgrading,** give every user who should keep that `userRoot=/`.
+
 ### Added (2026-12-22: Require TLS per port)
 
 - **Require TLS can be set on each port** (Ports, `requireTls`): a login is refused in the clear according to the port the client came in on. Empty is the server's setting.

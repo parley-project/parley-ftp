@@ -166,9 +166,9 @@ Who may log in, and what they may do, comes from a parley-iam `UserRegistry`, na
   permission gets `550 DELE refused: tony doesn't have the write permission`, and the server logs a warning with the
   user, the permission, the command and the client's address. A registry that can't answer a permission check gets
   `421` too.
-- **A user's root and starting directory** come from the principal's attributes `userRoot` and `defaultDir`, when the
-  registry gives them (paths in the server's file system, made on the first login); otherwise the user's root is the
-  server's.
+- **A user needs a folder.** It is the principal's `userRoot` attribute, a path relative to the server's FTP root
+  (`/` is all of it), made on the first login. A user whose `userRoot` is missing or empty is refused at login.
+- **The starting directory** is the principal's `defaultDir` attribute, when the registry gives one.
 - parley-net's `FileUserRegistry` (a user file) is the usual registry for named users.
 
 ### Anonymous FTP

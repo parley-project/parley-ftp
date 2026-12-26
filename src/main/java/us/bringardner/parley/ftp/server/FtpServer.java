@@ -34,6 +34,9 @@ import java.io.IOException;
 import java.util.List;
 
 import us.bringardner.parley.ftp.FTP;
+import us.bringardner.parley.iam.AuthenticationResult;
+import us.bringardner.parley.iam.Credential;
+import us.bringardner.parley.iam.ParleyPrincipal;
 import us.bringardner.parley.core.setting.SettingDescriptor;
 import us.bringardner.parley.core.setting.SettingType;
 import us.bringardner.parley.core.setting.SettingProblem;
@@ -1148,4 +1151,22 @@ public class FtpServer extends ParleyServer {
 
 	/** The short name of this kind of server */
 	public static final String SHORT_NAME = "ftp";
+	/**
+	 * As {@link ParleyServer}, and then the user must have a folder: one whose
+	 * {@value FtpRequestProcessor#PARAMETER_ROOT} attribute is missing or empty can't use FTP.
+	 * The folder is relative to the FTP root; {@code /} is all of it.
+	 */
+	@Override
+	public AuthenticationResult authenticate(Credential credential) {
+		AuthenticationResult result = super.authenticate(credential);
+		ParleyPrincipal principal = result.getPrincipal();
+		if( result.getStatus() == AuthenticationResult.Status.AUTHENTICATED && principal != null ) {
+			Object folder = principal.getAttribute(FtpRequestProcessor.PARAMETER_ROOT);
+			if( folder == null || folder.toString().trim().isEmpty() ) {
+				return AuthenticationResult.refused(principal.getName()+" has no FTP folder");
+			}
+		}
+		return result;
+	}
+
 }
