@@ -4,6 +4,7 @@
 
 ### Changed (2026-12-26: a user with no folder can't use FTP)
 
+- Starting the server no longer reads its settings again, so values set in code stay. `loadSettings` finds the shared passive port range for FTPS.
 - A login is refused when the user's `userRoot` attribute is missing or empty; it used to give the whole FTP root.
   **Before upgrading,** give every user who should keep that `userRoot=/`.
 

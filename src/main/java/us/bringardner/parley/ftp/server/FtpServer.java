@@ -338,12 +338,13 @@ public class FtpServer extends ParleyServer {
 		return FTP_PREFIX+"."+PROPERTY_CONFIG_FILE;
 	}
 
-	/** The settings file is read when the server starts: what was read from the settings before is read again. */
+	/** An FTPS server shares the passive port range with the FTP server unless it has its own */
 	@Override
-	protected void settingsRead(boolean fromFile) throws IOException {
-		if (fromFile) {
-			readSettings();
+	protected List<String> settingNames(String key) {
+		if( PROPERTY_PASSIVE_MIN_PORT.equals(key) || PROPERTY_PASSIVE_MAX_PORT.equals(key) ) {
+			return inheritedPropertyNames(key);
 		}
+		return super.settingNames(key);
 	}
 
 	public FtpServer() {
