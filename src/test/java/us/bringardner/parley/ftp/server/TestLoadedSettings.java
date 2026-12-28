@@ -9,7 +9,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import us.bringardner.parley.core.BaseObject;
 import us.bringardner.parley.files.FileSourceFactory;
 
 /** A settings file is read by loadSettings only: the start replaces nothing */
@@ -20,7 +19,6 @@ public class TestLoadedSettings {
 	@AfterEach
 	public void clear() {
 		System.clearProperty(CONFIG);
-		BaseObject.clearSettings();
 	}
 
 	@Test
@@ -33,7 +31,6 @@ public class TestLoadedSettings {
 		FtpServer server = new FtpServer(0, "roots", false);
 		try {
 			server.loadSettings();
-			BaseObject.clearSettings();
 			server.startAndWait(10000);
 			assertEquals("pub", server.getFtpRoot().getName());
 			assertEquals("other", server.getVirtualHostRoot("a.example").getName());
