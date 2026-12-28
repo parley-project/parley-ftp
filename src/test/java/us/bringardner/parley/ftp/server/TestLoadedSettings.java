@@ -24,6 +24,25 @@ public class TestLoadedSettings {
 	}
 
 	@Test
+	public void theRootAndVirtualHostsComeFromTheFile(@TempDir Path dir) throws Exception {
+		Files.createDirectory(dir.resolve("pub"));
+		Files.createDirectory(dir.resolve("other"));
+		Path file = dir.resolve("ftp.properties");
+		Files.writeString(file, "parley.ftp.dataStore=" + dir.toString().replace('\\', '/') + "\nparley.ftp.root=/pub\nparley.ftp.virtualHosts=a.example=/other\n");
+		System.setProperty(CONFIG, file.toString());
+		FtpServer server = new FtpServer(0, "roots", false);
+		try {
+			server.loadSettings();
+			BaseObject.clearSettings();
+			server.startAndWait(10000);
+			assertEquals("pub", server.getFtpRoot().getName());
+			assertEquals("other", server.getVirtualHostRoot("a.example").getName());
+		} finally {
+			server.stop(5000, false);
+		}
+	}
+
+	@Test
 	public void aValueSetAfterLoadingStaysAndASharedNameIsFound(@TempDir Path dir) throws Exception {
 		Path file = dir.resolve("ftps.properties");
 		Files.writeString(file, "parley.ftp.passiveMinPort=40000\nparley.ftp.passiveMaxPort=40100\n");

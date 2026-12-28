@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Added (2026-12-28: descriptions for `root` and `virtualHosts`)
+- The FTP server describes `root` and `virtualHosts`, so `loadSettings` finds them in a settings file and an
+  administration tool can show them. An FTPS server takes the FTP server's unless it has its own.
+
 ### Changed (2026-12-26: a user with no folder can't use FTP)
 
 - Starting the server no longer reads its settings again, so values set in code stay. `loadSettings` finds the shared passive port range for FTPS.

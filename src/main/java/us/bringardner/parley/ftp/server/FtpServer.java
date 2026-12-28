@@ -38,6 +38,7 @@ import us.bringardner.parley.iam.AuthenticationResult;
 import us.bringardner.parley.iam.Credential;
 import us.bringardner.parley.iam.ParleyPrincipal;
 import us.bringardner.parley.core.setting.SettingDescriptor;
+import us.bringardner.parley.core.setting.SettingSections;
 import us.bringardner.parley.core.setting.SettingType;
 import us.bringardner.parley.core.setting.SettingProblem;
 import us.bringardner.parley.core.util.Durations;
@@ -281,6 +282,9 @@ public class FtpServer extends ParleyServer {
 	private FileSource ftpRoot;
 	/** True when code gave the root (setFtpRoot): the settings don't replace it */
 	private volatile boolean ftpRootGiven;
+	/** the root and virtual hosts settings given through their descriptions, else null */
+	private volatile String rootSetting;
+	private volatile String virtualHostsSetting;
 	/** True for a server that makes its root and virtual hosts from its settings when it starts */
 	private volatile boolean readRootFromSettings;
 	/** SPSV identifiers waiting for their SPDT connection */
@@ -338,10 +342,11 @@ public class FtpServer extends ParleyServer {
 		return FTP_PREFIX+"."+PROPERTY_CONFIG_FILE;
 	}
 
-	/** An FTPS server shares the passive port range with the FTP server unless it has its own */
+	/** An FTPS server shares the passive port range and the roots with the FTP server unless it has its own */
 	@Override
 	protected List<String> settingNames(String key) {
-		if( PROPERTY_PASSIVE_MIN_PORT.equals(key) || PROPERTY_PASSIVE_MAX_PORT.equals(key) ) {
+		if( PROPERTY_PASSIVE_MIN_PORT.equals(key) || PROPERTY_PASSIVE_MAX_PORT.equals(key)
+				|| PROPERTY_ROOT.equals(key) || PROPERTY_VIRTUAL_HOSTS.equals(key) ) {
 			return inheritedPropertyNames(key);
 		}
 		return super.settingNames(key);
@@ -508,7 +513,7 @@ public class FtpServer extends ParleyServer {
 		if( ftpRootGiven || !readRootFromSettings ) {
 			return;
 		}
-		String text = getInheritedProperty(PROPERTY_ROOT);
+		String text = rootSetting != null ? rootSetting : getInheritedProperty(PROPERTY_ROOT);
 		FileSource root;
 		if( text == null || text.trim().isEmpty() ) {
 			if( getDataStore() != null ) {
@@ -526,7 +531,7 @@ public class FtpServer extends ParleyServer {
 			throw new IOException("Can't use "+FTP_PREFIX+"."+PROPERTY_ROOT+" "+FileSourceFactory.safe(text == null ? root.getAbsolutePath() : text.trim())
 					+": "+e.getMessage(), e);
 		}
-		String tmp = getInheritedProperty(PROPERTY_VIRTUAL_HOSTS);
+		String tmp = virtualHostsSetting != null ? virtualHostsSetting : getInheritedProperty(PROPERTY_VIRTUAL_HOSTS);
 		if( tmp != null ) {
 			for(String entry : tmp.split(";")) {
 				entry = entry.trim();
@@ -987,6 +992,22 @@ public class FtpServer extends ParleyServer {
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
 		ret.addAll(storeSharingDescriptors());
+		ret.add(SettingDescriptor.builder(PROPERTY_ROOT, SettingType.TEXT)
+				.section(SettingSections.STORAGE)
+				.label("FTP root")
+				.description("The folder clients see as /: a path inside the server's data store, or a filesource: URL. "
+						+"Empty: the data store itself.")
+				.setter(value -> rootSetting = value)
+				.getter(() -> rootSetting == null ? "" : rootSetting)
+				.build());
+		ret.add(SettingDescriptor.builder(PROPERTY_VIRTUAL_HOSTS, SettingType.TEXT)
+				.section(SettingSections.STORAGE)
+				.label("Virtual hosts")
+				.description("The host names that have a root of their own: name=root entries separated by semicolons.")
+				.advanced(true)
+				.setter(value -> virtualHostsSetting = value)
+				.getter(() -> virtualHostsSetting == null ? "" : virtualHostsSetting)
+				.build());
 		ret.add(SettingDescriptor.builder(PROPERTY_PASSIVE_MIN_PORT, SettingType.WHOLE_NUMBER)
 				.section("Passive data connections")
 				.label("Lowest passive port")
