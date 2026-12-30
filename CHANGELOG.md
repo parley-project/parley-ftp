@@ -2,6 +2,10 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Added (2026-12-30: usual ports in the settings)
+
+- A new installation is offered Require TLS, and the Ports setting gives the usual port. The default is unchanged.
+
 ### Added (2026-12-28: descriptions for `root` and `virtualHosts`)
 - The FTP server describes `root` and `virtualHosts`, so `loadSettings` finds them in a settings file and an
   administration tool can show them. An FTPS server takes the FTP server's unless it has its own.

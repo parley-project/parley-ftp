@@ -992,6 +992,18 @@ public class FtpServer extends ParleyServer {
 	public List<SettingDescriptor> getSettingDescriptors() {
 		List<SettingDescriptor> ret = super.getSettingDescriptors();
 		ret.addAll(storeSharingDescriptors());
+		ret.replaceAll(d -> {
+			switch (d.getKey()) {
+			case PROPERTY_REQUIRE_TLS:
+				return d.withSuggestedValue("true");
+			case PROPERTY_LISTENERS:
+				return d.withDescription("The ports listened on besides the server's own. The usual port is " + DEFAULT_FTP_PORT
+						+ " (the server's own port), with TLS off and Require TLS on, so a client starts TLS before it logs in. "
+						+ "Require TLS needs a key store.");
+			default:
+				return d;
+			}
+		});
 		ret.add(SettingDescriptor.builder(PROPERTY_ROOT, SettingType.TEXT)
 				.section(SettingSections.STORAGE)
 				.label("FTP root")
