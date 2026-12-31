@@ -512,7 +512,10 @@ public abstract class HubCommandProcessor extends BaseThread implements LoginSes
 	}
 
 	protected boolean isConnectionLost(IOException e) {
-		return e instanceof java.net.SocketException || e instanceof us.bringardner.parley.net.server.ConnectionLostException;
+		// ClosedChannelException: the client hung up and the hub closed the channel before this wrote to it, as when a
+		// port scanner connects and leaves before the greeting
+		return e instanceof java.net.SocketException || e instanceof java.nio.channels.ClosedChannelException
+				|| e instanceof us.bringardner.parley.net.server.ConnectionLostException;
 	}
 
 	protected void recordCommandUsed(String name) {

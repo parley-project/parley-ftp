@@ -2,6 +2,11 @@
 
 ## parley-ftp 2.0.0 (unreleased)
 
+### Fixed (2026-12-30: a client that hangs up is not an error)
+
+- A connection closed by the client before the server wrote to it, for example before the greeting, was logged as
+  an `ERROR` with a stack trace. It is now one `DEBUG` line, "Connection lost".
+
 ### Added (2026-12-30: usual ports in the settings)
 
 - A new installation is offered Require TLS, and the Ports setting gives the usual port. The default is unchanged.
